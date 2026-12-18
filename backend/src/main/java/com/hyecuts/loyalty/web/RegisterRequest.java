@@ -38,21 +38,14 @@ public record RegisterRequest(
     // still land under 72 chars but over 72 bytes; this bounds the common case.)
     @NotBlank(message = "Password is required")
     @Size(min = 8, max = 72, message = "Password must be between 8 and 72 characters")
-    String password
+    String password,
+
+    Boolean pdpaConsent
 ) {
-    /**
-     * Normalises the identifier at construction, which is before validation runs.
-     *
-     * <p>It has to happen here rather than in the handler: {@code @Email} would
-     * otherwise reject a merely space-padded address outright, and a mobile
-     * keyboard appending a space after autocomplete is ordinary user behaviour,
-     * not a malformed request. Doing it in the type also means no future handler
-     * can forget to — AUTH-021 was precisely that omission.
-     *
-     * <p>The password is deliberately left untouched: surrounding whitespace can
-     * be a genuine part of a passphrase, and silently trimming it would change
-     * the secret out from under whoever chose it.
-     */
+    public RegisterRequest(String username, String password) {
+        this(username, password, null);
+    }
+
     public RegisterRequest {
         if (username != null) {
             username = username.trim();

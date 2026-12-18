@@ -34,7 +34,7 @@ test.describe('Sign in', () => {
     await fillCredentials(page, MEMBER.username, 'wrong');
     await page.getByRole('button', { name: 'Authenticate' }).click();
 
-    await expect(page.getByText('Network error or server unreachable')).toBeVisible();
+    await expect(page.getByText('Invalid credentials')).toBeVisible();
     await expect(page).toHaveURL('/login');
     expect(await page.evaluate(() => sessionStorage.getItem('hc_token'))).toBeNull();
   });
@@ -71,7 +71,7 @@ test.describe('Registration', () => {
     await submit.click();
 
     await expect(page).toHaveURL('/lounge');
-    expect(api.sent('POST', '/auth/register')[0].body).toEqual({ username: 'new@example.com', password: 'a-long-password' });
+    expect(api.sent('POST', '/auth/register')[0].body).toEqual({ username: 'new@example.com', password: 'a-long-password', pdpaConsent: true });
   });
 });
 

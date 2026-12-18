@@ -51,4 +51,8 @@ public interface BookingRepository extends JpaRepository<Booking, UUID> {
     @Query("SELECT new com.hyecuts.loyalty.repository.ServiceBookingCount(s.name, COUNT(b)) "
             + "FROM Booking b JOIN b.service s GROUP BY s.name")
     List<ServiceBookingCount> countByServiceName();
+
+    long countByStatus(Booking.BookingStatus status);
+
+    long countByUserIdAndStatus(UUID userId, Booking.BookingStatus status);
 }

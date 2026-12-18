@@ -55,6 +55,8 @@ test.describe('Guest booking', () => {
       guestName: 'Farah Lee',
       guestEmail: 'farah@example.com',
       guestPhone: '+60 13-366 6693',
+      staffName: 'Haiqal',
+      cancellationPolicyAccepted: true,
     });
   });
 
@@ -211,7 +213,13 @@ test.describe('Member booking', () => {
     await expect(page.getByRole('button', { name: 'View My Appointments' })).toBeVisible();
     const [booking] = api.sent('POST', '/bookings');
     expect(booking.token).toBe(MEMBER.token);
-    expect(booking.body).toEqual({ userId: MEMBER.id, serviceId: 4, appointmentTime: '2026-10-31T19:30:00' });
+    expect(booking.body).toEqual({
+      userId: MEMBER.id,
+      serviceId: 4,
+      appointmentTime: '2026-10-31T19:30:00',
+      staffName: 'Naim',
+      cancellationPolicyAccepted: true,
+    });
   });
 
   test('the deposit step asks for the chosen service and shows what the server will charge', async ({ page, api }) => {
@@ -254,5 +262,23 @@ test.describe('Member booking', () => {
 
     await expect(page.getByText('Deposit: RM 5.00')).toBeVisible();
     expect(api.sent('POST', '/payments/create-intent').map(r => r.body)).toEqual([{ serviceId: 1 }, { serviceId: 8 }]);
+  });
+
+  test('a member can cancel a pending booking from My Appointments', async ({ page, api }) => {
+    api.userBookings = [{
+      id: 'b-cancel-1',
+      appointmentTime: '2026-11-05T15:00:00',
+      status: 'PENDING',
+      totalPriceMyr: 25,
+      staffName: 'Haiqal',
+      service: { name: 'Adult Hair Cut', durationMinutes: 30 },
+    }];
+    page.on('dialog', d => { void d.accept(); });
+    await page.goto('/my-bookings');
+    await expect(page.getByRole('heading', { name: 'Adult Hair Cut' })).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+
+    await expect.poll(() => api.sent('PUT', '/bookings/b-cancel-1/cancel').length).toBe(1);
+    await expect(page.getByText('Cancelled')).toBeVisible();
   });
 });

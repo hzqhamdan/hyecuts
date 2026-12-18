@@ -12,7 +12,7 @@ export function LoyaltyConfigurator() {
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
-    queryKey: ['loyalty-config'],
+    queryKey: ['loyalty-config', token],
     queryFn: async () => {
       const [rewards, ratio, multiplier] = await Promise.all([
         api.get<Reward[]>('/rewards', { token: token ?? undefined }),
@@ -33,7 +33,7 @@ export function LoyaltyConfigurator() {
       api.post(`/admin/settings?key=POINTS_PER_MYR&value=${newRatio.toString()}`, { token: token ?? undefined }),
 
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['loyalty-config'] });
+      void queryClient.invalidateQueries({ queryKey: ['loyalty-config', token] });
     }
   });
 
@@ -42,7 +42,7 @@ export function LoyaltyConfigurator() {
       api.post(`/admin/settings?key=SEASONAL_MULTIPLIER&value=${newMulti.toString()}`, { token: token ?? undefined }),
 
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['loyalty-config'] });
+      void queryClient.invalidateQueries({ queryKey: ['loyalty-config', token] });
     }
   });
 
@@ -61,7 +61,7 @@ export function LoyaltyConfigurator() {
       <hr className="border-hairline-strong" />
       <RewardsInventory 
         rewards={data.rewards} 
-        onRewardAdded={() => { void queryClient.invalidateQueries({ queryKey: ['loyalty-config'] }); }} 
+        onRewardAdded={() => { void queryClient.invalidateQueries({ queryKey: ['loyalty-config', token] }); }} 
       />
     </div>
   );

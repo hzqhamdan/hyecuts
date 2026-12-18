@@ -1,5 +1,7 @@
 package com.hyecuts.loyalty.controller;
 
+import com.hyecuts.loyalty.exception.InvalidRequestException;
+import com.hyecuts.loyalty.exception.ResourceNotFoundException;
 import com.hyecuts.loyalty.model.User;
 import com.hyecuts.loyalty.repository.UserRepository;
 import com.hyecuts.loyalty.security.JwtUtil;
@@ -15,8 +17,12 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -147,6 +153,9 @@ public class AuthController {
         newUser.setUsername(identifier);
         newUser.setPasswordHash(passwordEncoder.encode(request.password()));
         newUser.setRole("ROLE_USER");
+        if (Boolean.TRUE.equals(request.pdpaConsent())) {
+            newUser.setPdpaConsentAt(LocalDateTime.now(ZoneId.of("Asia/Kuala_Lumpur")));
+        }
         User savedUser = userRepository.save(newUser);
 
         final String jwt = jwtUtil.generateToken(identifier, savedUser.getId().toString());
@@ -200,5 +209,30 @@ public class AuthController {
             }
         }
         return ResponseEntity.noContent().build();
+    }
+
+    public record ChangePasswordRequest(
+            @jakarta.validation.constraints.NotBlank(message = "Current password is required")
+            String currentPassword,
+            @jakarta.validation.constraints.NotBlank(message = "New password is required")
+            @jakarta.validation.constraints.Size(min = 8, max = 72, message = "New password must be between 8 and 72 characters")
+            String newPassword
+    ) {}
+
+    @PutMapping("/password")
+    public ResponseEntity<Map<String, String>> changePassword(
+            @Valid @RequestBody ChangePasswordRequest request,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        User user = userRepository.findById(principal.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        if (user.getOauthProvider() != null) {
+            throw new InvalidRequestException("Accounts signed in with " + user.getOauthProvider() + " cannot change password here.");
+        }
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
+            throw new InvalidRequestException("Current password is incorrect.");
+        }
+        user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
+        userRepository.save(user);
+        return ResponseEntity.ok(Map.of("message", "Password updated successfully."));
     }
 }

@@ -25,6 +25,7 @@ public class DatabaseSeeder implements CommandLineRunner {
     private final MissionRepository missionRepository;
     private final BarberServiceRepository serviceRepository;
     private final GlobalSettingsRepository globalSettingsRepository;
+    private final StaffMemberRepository staffMemberRepository;
     private final PasswordEncoder passwordEncoder;
     private final LoyaltyService loyaltyService;
     private final Environment environment;
@@ -35,6 +36,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                           MissionRepository missionRepository,
                           BarberServiceRepository serviceRepository,
                           GlobalSettingsRepository globalSettingsRepository,
+                          StaffMemberRepository staffMemberRepository,
                           PasswordEncoder passwordEncoder,
                           LoyaltyService loyaltyService,
                           Environment environment) {
@@ -44,6 +46,7 @@ public class DatabaseSeeder implements CommandLineRunner {
         this.missionRepository = missionRepository;
         this.serviceRepository = serviceRepository;
         this.globalSettingsRepository = globalSettingsRepository;
+        this.staffMemberRepository = staffMemberRepository;
         this.passwordEncoder = passwordEncoder;
         this.loyaltyService = loyaltyService;
         this.environment = environment;
@@ -89,7 +92,7 @@ public class DatabaseSeeder implements CommandLineRunner {
                     createService("Hair Colour", "Full hair coloring service.", "180.00", 180)
             ));
 
-            // 3. Create Default Rewards
+            // 3. Create Default Rewards (skip Quarterly if Flyway V3 already inserted it)
             Reward r1 = new Reward();
             r1.setTitle("Complimentary Hair Cut");
             r1.setDescription("Redeem points for a free Adult Hair Cut.");
@@ -108,14 +111,18 @@ public class DatabaseSeeder implements CommandLineRunner {
             r3.setPointsCost(2000);
             r3.setStockCount(5);
 
-            Reward r4 = new Reward();
-            r4.setTitle("Quarterly Complimentary Service");
-            r4.setDescription("Complimentary service (up to RM25) for Patron members — issued quarterly.");
-            r4.setPointsCost(0);
-            r4.setMinTier("PATRON");
-            r4.setStockCount(null);
-
-            rewardRepository.saveAll(List.of(r1, r2, r3, r4));
+            List<Reward> rewardsToSeed = new java.util.ArrayList<>(List.of(r1, r2, r3));
+            if (rewardRepository.findFirstByTitle("Quarterly Complimentary Service").isEmpty()) {
+                Reward r4 = new Reward();
+                r4.setTitle("Quarterly Complimentary Service");
+                r4.setDescription("Complimentary service (up to RM25) for Patron members — issued quarterly.");
+                r4.setPointsCost(0);
+                r4.setMinTier("PATRON");
+                r4.setStockCount(null);
+                r4.setSystemOnly(true);
+                rewardsToSeed.add(r4);
+            }
+            rewardRepository.saveAll(rewardsToSeed);
 
             // 4. Create Default Badges
             Badge b1 = new Badge();
@@ -155,6 +162,27 @@ public class DatabaseSeeder implements CommandLineRunner {
             missionRepository.saveAll(List.of(m1, m2));
 
             log.info("Seeding Complete!");
+        }
+
+        if (staffMemberRepository.count() == 0) {
+            String defaultSchedule = "{\"Monday\":\"12:00 PM - 10:00 PM\",\"Tuesday\":\"12:00 PM - 10:00 PM\","
+                    + "\"Wednesday\":\"12:00 PM - 10:00 PM\",\"Thursday\":\"12:00 PM - 10:00 PM\","
+                    + "\"Friday\":\"2:30 PM - 10:00 PM\",\"Saturday\":\"12:00 PM - 10:00 PM\","
+                    + "\"Sunday\":\"12:00 PM - 10:00 PM\"}";
+
+            StaffMember haiqal = new StaffMember();
+            haiqal.setName("Haiqal");
+            haiqal.setRole("Master Barber");
+            haiqal.setScheduleJson(defaultSchedule);
+            haiqal.setIsActive(true);
+
+            StaffMember naim = new StaffMember();
+            naim.setName("Naim");
+            naim.setRole("Senior Artisan");
+            naim.setScheduleJson(defaultSchedule);
+            naim.setIsActive(true);
+
+            staffMemberRepository.saveAll(List.of(haiqal, naim));
         }
     }
 

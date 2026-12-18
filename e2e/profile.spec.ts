@@ -169,4 +169,19 @@ test.describe('Privacy', () => {
     expect(api.sent('DELETE', `/loyalty/profile/${MEMBER.id}`)).toHaveLength(0);
     expect(await page.evaluate(() => sessionStorage.getItem('hc_token'))).toBe(MEMBER.token);
   });
+
+  test('can change password from the security tab', async ({ page, api }) => {
+    await openProfile(page);
+    await page.getByRole('button', { name: 'Security & Privacy' }).filter({ visible: true }).click();
+    await page.getByRole('button', { name: 'Change Password' }).click();
+    await page.getByLabel('Current Password').fill('correct-horse');
+    await page.getByLabel('New Password').fill('brand-new-secret-99');
+    await page.getByRole('button', { name: 'Update Password' }).click();
+
+    await expect(page.getByText('Password updated successfully.')).toBeVisible();
+    expect(api.sent('PUT', '/auth/password')[0].body).toEqual({
+      currentPassword: 'correct-horse',
+      newPassword: 'brand-new-secret-99',
+    });
+  });
 });

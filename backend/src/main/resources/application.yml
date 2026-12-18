@@ -56,6 +56,9 @@ jwt:
   secret: ${JWT_SECRET}
   expiration: 86400000 # 24 hours
 
+qr:
+  secret: ${QR_SECRET:dev-qr-secret-key-for-local-development-only}
+
 stripe:
   secret:
     key: ${STRIPE_SECRET_KEY}

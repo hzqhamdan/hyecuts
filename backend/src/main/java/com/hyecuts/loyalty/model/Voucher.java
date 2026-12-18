@@ -18,13 +18,15 @@ public class Voucher {
         "hibernateLazyInitializer", "handler",
         "avatar", "phone", "dob", "hairType", "hairLength", "hairScalp",
         "referralCode", "oauthProvider", "currentPoints", "lifetimePoints",
-        "tier", "role", "createdAt", "username",
+        "tier", "role", "createdAt", "username", "bookingRestrictedUntil",
+        "pdpaConsentAt", "streakWeeks", "lastCompletedBookingAt",
         "lastBeardTrimRedeemed", "birthMonth", "birthdayBonusYear", "lastQuarterlyVoucherQuarter"
     })
     private User user;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "reward_id", nullable = false)
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
     private Reward reward;
 
     @Enumerated(EnumType.STRING)

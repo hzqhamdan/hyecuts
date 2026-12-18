@@ -55,6 +55,7 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(authz -> authz
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                .requestMatchers(HttpMethod.PUT, "/api/auth/password").authenticated()
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/login/oauth2/**").permitAll()
                 .requestMatchers("/oauth2/**").permitAll()
@@ -64,6 +65,7 @@ public class SecurityConfig {
 
                 // Public catalog data needed before/without login
                 .requestMatchers(HttpMethod.GET, "/api/services/active").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/staff/active").permitAll()
                 // Guest bookings (BK-002) — BookingController branches on
                 // whether a principal is present; a valid JWT still resolves
                 // normally here, this just also lets an unauthenticated
@@ -73,15 +75,18 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/bookings/availability/*").permitAll()
 
                 // Admin-only surface: user management, points/tier grants, economy
-                // settings, redemption fulfilment, catalog writes, and analytics.
+                // settings, redemption fulfilment, catalog writes, staff, reviews, and analytics.
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/analytics/**").hasRole("ADMIN")
+                .requestMatchers("/api/staff/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/reviews/pending").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/reviews/*/approve", "/api/reviews/*/reject").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/bookings/all").hasRole("ADMIN")
                 // Whole bookings with customers' contact details: staff only.
                 .requestMatchers(HttpMethod.GET, "/api/bookings/date/*").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/api/bookings/*/complete", "/api/bookings/*/no-show").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/bookings/*/confirm", "/api/bookings/*/notes", "/api/bookings/*/complete", "/api/bookings/*/no-show").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.POST, "/api/services", "/api/rewards", "/api/gamification/badges", "/api/gamification/missions").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/api/services/*/deactivate").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/services/*", "/api/services/*/deactivate", "/api/rewards/*", "/api/rewards/*/deactivate").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/api/services/all").hasRole("ADMIN")
                 // These directly mint/burn points outside the normal earn/redeem flows
                 // and have no legitimate self-service use.

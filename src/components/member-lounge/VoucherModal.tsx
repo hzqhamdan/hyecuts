@@ -5,11 +5,12 @@ import type { Reward } from '../../types/loyalty';
 interface VoucherModalProps {
   voucher: Reward | null;
   status: 'idle' | 'loading' | 'success' | 'error';
+  errorMessage?: string | null;
   onClose: () => void;
   onConfirmRedeem: () => void;
 }
 
-const VoucherModal = ({ voucher, status, onClose, onConfirmRedeem }: VoucherModalProps) => {
+const VoucherModal = ({ voucher, status, errorMessage, onClose, onConfirmRedeem }: VoucherModalProps) => {
   const { t } = useTranslation();
 
   return (
@@ -32,7 +33,9 @@ const VoucherModal = ({ voucher, status, onClose, onConfirmRedeem }: VoucherModa
                     <Award className="w-20 h-20 text-white dark:text-black" />
                   </div>
                   <div className="space-y-2">
-                    <div className="font-serif text-lg uppercase tracking-tight leading-tight text-black dark:text-white">{voucher.title}</div>
+                    <div className="font-serif text-lg uppercase tracking-tight leading-tight text-black dark:text-white">
+                      {t(`data.rewards.${voucher.title}.title`, { defaultValue: voucher.title })}
+                    </div>
                     <div className="font-mono text-[10px] text-ink-muted tracking-widest">
                       {t('lounge.cost')}: {voucher.pointsCost.toString()} {t('lounge.pts')}
                     </div>
@@ -46,8 +49,8 @@ const VoucherModal = ({ voucher, status, onClose, onConfirmRedeem }: VoucherModa
                     {t('lounge.redemption_confirmed')}
                   </div>
                 ) : status === 'error' ? (
-                  <div className="py-4 text-[10px] uppercase tracking-widest text-red-700 dark:text-red-400 font-bold border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-900/10">
-                    {t('lounge.insufficient_points')}
+                  <div role="alert" className="py-4 px-3 text-[10px] uppercase tracking-widest text-red-700 dark:text-red-400 font-bold border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-900/10">
+                    {errorMessage ?? t('lounge.insufficient_points')}
                   </div>
                 ) : (
                   <button onClick={onConfirmRedeem}

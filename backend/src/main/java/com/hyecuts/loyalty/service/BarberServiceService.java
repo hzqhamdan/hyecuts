@@ -1,9 +1,11 @@
 package com.hyecuts.loyalty.service;
 
 import com.hyecuts.loyalty.exception.InvalidRequestException;
+import com.hyecuts.loyalty.exception.ResourceNotFoundException;
 import com.hyecuts.loyalty.model.BarberService;
 import com.hyecuts.loyalty.repository.BarberServiceRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
@@ -59,6 +61,50 @@ public class BarberServiceService {
             service.setIsActive(true);
         }
         return repository.save(service);
+    }
+
+    @Transactional
+    public BarberService updateService(Long id, BarberService updates) {
+        BarberService existing = repository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Service not found"));
+        if (updates.getName() != null) {
+            if (updates.getName().isBlank()) {
+                throw new InvalidRequestException("Service name is required.");
+            }
+            String trimmed = updates.getName().trim();
+            if (!trimmed.equalsIgnoreCase(existing.getName()) && repository.existsByNameIgnoreCase(trimmed)) {
+                throw new InvalidRequestException("A service named \"" + trimmed + "\" already exists.");
+            }
+            existing.setName(trimmed);
+        }
+        if (updates.getDescription() != null) {
+            existing.setDescription(updates.getDescription());
+        }
+        if (updates.getPriceMyr() != null) {
+            if (updates.getPriceMyr().signum() < 0) {
+                throw new InvalidRequestException("Price must be zero or more.");
+            }
+            if (updates.getPriceMyr().stripTrailingZeros().scale() > 2) {
+                throw new InvalidRequestException("Price can have at most two decimal places.");
+            }
+            existing.setPriceMyr(updates.getPriceMyr());
+        }
+        if (updates.getDurationMinutes() != null) {
+            if (updates.getDurationMinutes() <= 0) {
+                throw new InvalidRequestException("Duration must be at least one minute.");
+            }
+            existing.setDurationMinutes(updates.getDurationMinutes());
+        }
+        if (updates.getBasePoints() != null) {
+            if (updates.getBasePoints() < 0) {
+                throw new InvalidRequestException("Base points must be zero or more.");
+            }
+            existing.setBasePoints(updates.getBasePoints());
+        }
+        if (updates.getIsActive() != null) {
+            existing.setIsActive(updates.getIsActive());
+        }
+        return repository.save(existing);
     }
 
     public void deactivateService(Long id) {

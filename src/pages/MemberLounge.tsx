@@ -7,6 +7,8 @@ import LoungeHeader from '../components/lounge/LoungeHeader';
 import MobileMenu from '../components/lounge/MobileMenu';
 import StatusCard from '../components/lounge/StatusCard';
 import RewardPortfolio from '../components/lounge/RewardPortfolio';
+import VouchersPanel from '../components/lounge/VouchersPanel';
+import BenefitsPanel from '../components/lounge/BenefitsPanel';
 import ActivityFeed from '../components/lounge/ActivityFeed';
 import MissionsPanel from '../components/lounge/MissionsPanel';
 import BadgeShowcase from '../components/lounge/BadgeShowcase';
@@ -18,11 +20,13 @@ const MemberLounge = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
   const { user, token, logout } = useAuth();
-  const USER_ID = user?.id ?? "00000000-0000-0000-0000-000000000000";
+  const USER_ID = user?.id ?? '00000000-0000-0000-0000-000000000000';
 
   const {
     profile,
     rewards,
+    vouchers,
+    benefits,
     activities,
     badges,
     userBadges,
@@ -31,6 +35,7 @@ const MemberLounge = () => {
     isLoading,
     selectedVoucher,
     redemptionStatus,
+    redemptionError,
     showSettingsModal,
     showNotifications,
     isMenuOpen,
@@ -45,15 +50,15 @@ const MemberLounge = () => {
     setIsMenuOpen,
     toggleLanguage,
     handleRedeem,
-    refreshProfile
+    claimBeardTrim,
+    claimBirthdayBonus,
+    refreshProfile,
   } = useLoungeData(USER_ID, token);
 
   const deleteAccount = async () => {
-    // The lounge is behind ProtectedRoute, so there is always a user here; the guard
-    // keeps a missing id from becoming a request to /loyalty/profile/undefined.
     const userId = user?.id;
     if (!userId) return;
-    if(confirm(t('lounge.delete_confirm'))) {
+    if (confirm(t('lounge.delete_confirm'))) {
       try {
         await api.del(`/loyalty/profile/${userId}`, { token: token ?? undefined });
         alert(t('lounge.delete_submitted'));
@@ -71,7 +76,7 @@ const MemberLounge = () => {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.4, ease: "easeOut" }}
+      transition={{ duration: 0.4, ease: 'easeOut' }}
       className="min-h-screen bg-surface-card text-black dark:text-studio-white px-6 md:px-12 py-10 md:py-16 font-sans overflow-x-hidden transition-colors duration-500"
     >
       <LoungeHeader
@@ -114,6 +119,18 @@ const MemberLounge = () => {
             }}
           />
 
+          <VouchersPanel
+            vouchers={vouchers}
+            userId={USER_ID}
+            token={token}
+          />
+
+          <BenefitsPanel
+            benefits={benefits}
+            onClaimBeardTrim={claimBeardTrim}
+            onClaimBirthdayBonus={claimBirthdayBonus}
+          />
+
           <ActivityFeed
             activities={activities}
           />
@@ -135,6 +152,7 @@ const MemberLounge = () => {
       <VoucherModal
         voucher={selectedVoucher}
         status={redemptionStatus}
+        errorMessage={redemptionError}
         onClose={() => { setSelectedVoucher(null); }}
         onConfirmRedeem={() => { if (selectedVoucher) void handleRedeem(selectedVoucher.id); }}
       />
@@ -145,22 +163,23 @@ const MemberLounge = () => {
         onClose={() => { setShowSettingsModal(false); }}
         onProfileUpdate={() => { void refreshProfile(); }}
         onExportData={() => {
-          if(profile) {
+          if (profile) {
             const fullExport = {
               profile,
               activities,
-              badges: badges.filter(b => userBadges.some(ub => ub.badgeId === b.id)),
-              missions: missions.map(m => ({
+              vouchers,
+              badges: badges.filter((b) => userBadges.some((ub) => ub.badgeId === b.id)),
+              missions: missions.map((m) => ({
                 ...m,
-                progress: missionProgress.find(p => p.missionId === m.id)
+                progress: missionProgress.find((p) => p.missionId === m.id),
               })),
               exportedAt: new Date().toISOString(),
-              studio: "The Studio by Hyecuts"
+              studio: 'The Studio by Hyecuts',
             };
-            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(fullExport, null, 2));
+            const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(fullExport, null, 2));
             const dlAnchorElem = document.createElement('a');
-            dlAnchorElem.setAttribute("href", dataStr);
-            dlAnchorElem.setAttribute("download", `thestudio_export_${profile.userId.slice(0,8)}.json`);
+            dlAnchorElem.setAttribute('href', dataStr);
+            dlAnchorElem.setAttribute('download', `thestudio_export_${profile.userId.slice(0, 8)}.json`);
             dlAnchorElem.click();
           }
         }}

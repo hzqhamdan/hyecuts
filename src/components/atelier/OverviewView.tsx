@@ -12,6 +12,12 @@ import { CHART_SERIES, tokenColor } from '../../styles/tokens';
 interface Analytics {
   tierDistribution: Record<string, number>;
   servicePopularity: Record<string, number>;
+  totalRedemptions?: number;
+  fulfilledRedemptions?: number;
+  completedBookings?: number;
+  cancelledBookings?: number;
+  noShowBookings?: number;
+  economyVelocity?: string;
   dailyData: {
     date: string;
     revenue: number;
@@ -24,7 +30,7 @@ const COLORS = CHART_SERIES;
 export function OverviewView() {
   const { t } = useTranslation();
   const { token } = useAuth();
-  const [stats, setStats] = useState({ redemptions: 0, activeRewards: 0 });
+  const [stats, setStats] = useState({ redemptions: 0, activeRewards: 0, velocity: '0.0x' });
   const [analytics, setAnalytics] = useState<Analytics | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -34,7 +40,11 @@ export function OverviewView() {
       api.get<Analytics>('/analytics/summary', { token: token ?? undefined })
     ])
     .then(([rewards, summary]) => {
-      setStats(s => ({...s, activeRewards: rewards.length}));
+      setStats({
+        redemptions: summary.totalRedemptions ?? 0,
+        activeRewards: rewards.filter((r) => r.isActive).length,
+        velocity: summary.economyVelocity ?? '0.0x',
+      });
       setAnalytics(summary);
       setLoading(false);
     })
@@ -77,9 +87,21 @@ export function OverviewView() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-zinc-200 dark:bg-zinc-800 border border-hairline-strong">
         {[
-          { label: t('atelier.overview.total_redemptions'), value: stats.redemptions.toString(), trend: '+12%' },
-          { label: t('atelier.overview.active_rewards'), value: stats.activeRewards.toString(), trend: t('atelier.overview.stable') },
-          { label: t('atelier.overview.economy_velocity'), value: '8.4x', trend: '+2.1%' },
+          {
+            label: t('atelier.overview.total_redemptions'),
+            value: stats.redemptions.toString(),
+            trend: `${String(analytics?.fulfilledRedemptions ?? 0)} ${t('atelier.history.redeemed')}`,
+          },
+          {
+            label: t('atelier.overview.active_rewards'),
+            value: stats.activeRewards.toString(),
+            trend: t('atelier.overview.stable'),
+          },
+          {
+            label: t('atelier.overview.economy_velocity'),
+            value: stats.velocity,
+            trend: `${String(analytics?.completedBookings ?? 0)} ${t('data.status.COMPLETED')}`,
+          },
         ].map((stat, i) => (
           <div key={i} className="p-10 bg-surface-card hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors group">
             <p className="text-[10px] uppercase tracking-[0.2em] text-ink-faint mb-6 group-hover:text-gold transition-colors">{stat.label}</p>

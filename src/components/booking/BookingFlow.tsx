@@ -134,7 +134,7 @@ export default function BookingFlow() {
     return () => { reset(); };
   }, [reset]);
 
-  const handleConfirm = async () => {
+  const handleConfirm = async (paymentIntentId?: string) => {
     setIsConfirming(true);
 
     try {
@@ -170,15 +170,25 @@ export default function BookingFlow() {
 
       // Local wall-clock, shared with the reschedule path (BK-016).
       const localIso = toLocalIsoString(localDate);
+      const staffName = getStaff()?.name;
 
       const bookingReq = token && user
-        ? { userId: user.id, serviceId, appointmentTime: localIso }
+        ? {
+            userId: user.id,
+            serviceId,
+            appointmentTime: localIso,
+            ...(staffName ? { staffName } : {}),
+            ...(paymentIntentId ? { paymentIntentId } : {}),
+            cancellationPolicyAccepted: true,
+          }
         : {
             serviceId,
             appointmentTime: localIso,
             guestName: guestName.trim(),
             guestEmail: guestEmail.trim(),
             guestPhone: guestPhone.trim(),
+            ...(staffName ? { staffName } : {}),
+            cancellationPolicyAccepted: true,
           };
 
       const data = await api.post<BookingResponse>('/bookings', {
@@ -509,7 +519,7 @@ export default function BookingFlow() {
 
                 <button
                   onClick={nextStep}
-                  disabled={!selectedDate || !selectedTime}
+                  disabled={!selectedDate || !selectedTime || selectedTimeIsTaken}
                   className="w-full mt-10 py-5 bg-black dark:bg-white text-white dark:text-black text-[10px] uppercase tracking-widest font-bold hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors disabled:opacity-30 flex justify-center items-center gap-2 active:scale-[0.98]"
                 >
                   {t('booking.review_booking')} <ChevronRight className="w-3 h-3" />
@@ -623,7 +633,7 @@ export default function BookingFlow() {
                 <motion.div key="step5" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }}>
                   <PaymentStep
                     serviceId={selectedService ? serviceIdsByName?.get(selectedService) : undefined}
-                    onPaymentSuccess={() => { void handleConfirm(); }}
+                    onPaymentSuccess={(paymentIntentId) => { void handleConfirm(paymentIntentId); }}
                   />
                 </motion.div>
               )}

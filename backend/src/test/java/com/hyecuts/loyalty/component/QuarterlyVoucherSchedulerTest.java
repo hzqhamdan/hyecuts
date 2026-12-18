@@ -56,7 +56,7 @@ public class QuarterlyVoucherSchedulerTest {
 
     @Test
     void issueQuarterlyVouchers_shouldSkipWhenRewardNotFound() {
-        when(rewardRepository.findByTitle("Quarterly Complimentary Service")).thenReturn(Optional.empty());
+        when(rewardRepository.findFirstByTitle("Quarterly Complimentary Service")).thenReturn(Optional.empty());
 
         scheduler.issueQuarterlyVouchers();
 
@@ -65,7 +65,7 @@ public class QuarterlyVoucherSchedulerTest {
 
     @Test
     void issueQuarterlyVouchers_shouldIssueVoucherWhenMarkSucceeds() {
-        when(rewardRepository.findByTitle("Quarterly Complimentary Service")).thenReturn(Optional.of(reward));
+        when(rewardRepository.findFirstByTitle("Quarterly Complimentary Service")).thenReturn(Optional.of(reward));
         when(userRepository.findByTier(Tier.PATRON)).thenReturn(List.of(patron));
         when(userRepository.markQuarterlyVoucherIssued(eq(patron.getId()), anyString())).thenReturn(1);
 
@@ -82,7 +82,7 @@ public class QuarterlyVoucherSchedulerTest {
         // SCH-004: a 0 here means either this patron already got a voucher
         // this quarter, or a concurrent scheduler replica just claimed the
         // row — either way, don't issue a second voucher.
-        when(rewardRepository.findByTitle("Quarterly Complimentary Service")).thenReturn(Optional.of(reward));
+        when(rewardRepository.findFirstByTitle("Quarterly Complimentary Service")).thenReturn(Optional.of(reward));
         when(userRepository.findByTier(Tier.PATRON)).thenReturn(List.of(patron));
         when(userRepository.markQuarterlyVoucherIssued(eq(patron.getId()), anyString())).thenReturn(0);
 

@@ -1,9 +1,12 @@
 package com.hyecuts.loyalty.service;
 
+import com.hyecuts.loyalty.exception.InvalidRequestException;
 import com.hyecuts.loyalty.exception.ResourceNotFoundException;
+import com.hyecuts.loyalty.model.ActivityLog;
 import com.hyecuts.loyalty.model.AdminAuditLog;
 import com.hyecuts.loyalty.model.Tier;
 import com.hyecuts.loyalty.model.User;
+import com.hyecuts.loyalty.repository.ActivityLogRepository;
 import com.hyecuts.loyalty.repository.AdminAuditLogRepository;
 import com.hyecuts.loyalty.repository.UserRepository;
 import com.hyecuts.loyalty.web.AdminUserSummary;
@@ -25,15 +28,26 @@ public class LoyaltyService {
     private final PasswordEncoder passwordEncoder;
     private final AdminAuditLogRepository adminAuditLogRepository;
     private final IdentifierAvailability identifierAvailability;
+    private final ActivityLogRepository activityLogRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public LoyaltyService(UserRepository userRepository, GlobalSettingsService globalSettingsService,
                            PasswordEncoder passwordEncoder, AdminAuditLogRepository adminAuditLogRepository,
-                           IdentifierAvailability identifierAvailability) {
+                           IdentifierAvailability identifierAvailability,
+                           ActivityLogRepository activityLogRepository) {
         this.userRepository = userRepository;
         this.globalSettingsService = globalSettingsService;
         this.passwordEncoder = passwordEncoder;
         this.adminAuditLogRepository = adminAuditLogRepository;
         this.identifierAvailability = identifierAvailability;
+        this.activityLogRepository = activityLogRepository;
+    }
+
+    public LoyaltyService(UserRepository userRepository, GlobalSettingsService globalSettingsService,
+                           PasswordEncoder passwordEncoder, AdminAuditLogRepository adminAuditLogRepository,
+                           IdentifierAvailability identifierAvailability) {
+        this(userRepository, globalSettingsService, passwordEncoder, adminAuditLogRepository,
+                identifierAvailability, null);
     }
 
     public User getUser(UUID userId) {
@@ -112,7 +126,7 @@ public class LoyaltyService {
         try {
             tier = Tier.valueOf(tierName.toUpperCase());
         } catch (IllegalArgumentException e) {
-            throw new RuntimeException("Invalid tier: " + tierName);
+            throw new InvalidRequestException("Invalid tier: " + tierName);
         }
 
         // LOY-014: tier is set directly and lifetimePoints is left untouched.
@@ -163,18 +177,33 @@ public class LoyaltyService {
         return adminAuditLogRepository.findAllByOrderByCreatedAtDesc(pageable).getContent();
     }
 
-    @Transactional
-    public User addPointsToUser(User user, int points) {
+    /**
+     * Computes the actual points credited for a positive earn event, including
+     * the Insider+ tier bonus. Negative adjustments receive no tier bonus.
+     */
+    public int calculateCreditedPoints(User user, int points) {
+        if (points <= 0) {
+            return points;
+        }
         int bonusPercent = user.getTier() == Tier.INSIDER || user.getTier() == Tier.ARTISAN
                 || user.getTier() == Tier.CONNOISSEUR || user.getTier() == Tier.PATRON
                 ? globalSettingsService.getInsiderBonusPercent() : 0;
+        long total = (long) points + ((long) points * bonusPercent / 100);
+        return (int) clampToInt(total);
+    }
 
-        // Admin point adjustments are intentionally bidirectional (see
-        // AdminController#adjustPoints — deducting points to correct a mistake
-        // is a real feature), so this stays sign-agnostic. Everything here uses
-        // long arithmetic and clamps to the int range so a large adjustment
-        // can't silently overflow into a wildly wrong (often negative) balance.
-        long finalPoints = (long) points + ((long) points * bonusPercent / 100);
+    @Transactional
+    public User addPointsToUser(User user, int points) {
+        if (points < 0) {
+            // Per tier-system.md, lifetimePoints is NEVER decremented and
+            // negative adjustments never receive the Insider+ earn bonus.
+            // Spendable currentPoints is floored at 0 (no negative balances).
+            long newCurrent = Math.max(0L, (long) user.getCurrentPoints() + points);
+            user.setCurrentPoints((int) clampToInt(newCurrent));
+            return userRepository.save(user);
+        }
+
+        long finalPoints = calculateCreditedPoints(user, points);
 
         long newCurrent = clampToInt((long) user.getCurrentPoints() + finalPoints);
         long newLifetime = clampToInt((long) user.getLifetimePoints() + finalPoints);
@@ -251,5 +280,24 @@ public class LoyaltyService {
         // points) could otherwise both pass a "currentPoints >= cost" check
         // before either one wrote, redeeming twice off a single balance.
         return userRepository.deductPointsIfSufficient(userId, cost) > 0;
+    }
+
+    @Transactional
+    public boolean redeemPointsWithAudit(UUID userId, int cost, UUID actorId) {
+        boolean success = redeemPoints(userId, cost);
+        if (success) {
+            User target = getUser(userId);
+            logAdminAction(actorId, target, AdminAuditLog.AdminAction.POINTS_ADJUSTMENT,
+                    "-" + cost + " points redeemed by admin (balance now " + target.getCurrentPoints() + ")");
+            if (activityLogRepository != null) {
+                ActivityLog log = new ActivityLog();
+                log.setUser(target);
+                log.setActionType(ActivityLog.TransactionType.ADMIN_ADJUSTMENT);
+                log.setPointsEarned(-cost);
+                log.setDescription("Admin points redemption");
+                activityLogRepository.save(log);
+            }
+        }
+        return success;
     }
 }

@@ -643,4 +643,54 @@ class BookingServiceTest {
         // Matches uq_bookings_active_appointment_time (V5): only CANCELLED frees a slot.
         assertEquals(List.of(day.atTime(11, 0), day.atTime(16, 0)), bookingService.getTakenTimes(day));
     }
+
+    @Test
+    void noShowBooking_cannotBeCompletedRescheduledOrCancelled() {
+        testBooking.setStatus(Booking.BookingStatus.NO_SHOW);
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(testBooking));
+
+        assertThrows(BookingRuleException.class, () -> bookingService.completeBooking(bookingId));
+        assertThrows(BookingRuleException.class, () -> bookingService.rescheduleBooking(bookingId, openSlot(3)));
+        assertThrows(BookingRuleException.class, () -> bookingService.cancelBooking(bookingId));
+        verifyNoInteractions(loyaltyService);
+    }
+
+    @Test
+    void markNoShow_neverShortensExistingLaterRestriction() {
+        LocalDateTime later = openSlot(20);
+        testUser.setBookingRestrictedUntil(later);
+        testBooking.setAppointmentTime(openSlot(1));
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(testBooking));
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        bookingService.markNoShow(bookingId);
+
+        assertEquals(later, testUser.getBookingRestrictedUntil());
+    }
+
+    @Test
+    void confirmBooking_transitionsPendingToConfirmed() {
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(testBooking));
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Booking confirmed = bookingService.confirmBooking(bookingId);
+        assertEquals(Booking.BookingStatus.CONFIRMED, confirmed.getStatus());
+    }
+
+    @Test
+    void completeBooking_appliesSeasonalMultiplierAndRecordsInsiderCreditedPoints() {
+        testUser.setTier(Tier.INSIDER);
+        testBooking.setTotalPriceMyr(BigDecimal.valueOf(100));
+        when(bookingRepository.findById(bookingId)).thenReturn(Optional.of(testBooking));
+        when(globalSettingsService.getPointsPerMyr()).thenReturn(1);
+        when(globalSettingsService.getSeasonalMultiplier()).thenReturn(new BigDecimal("1.5"));
+        when(loyaltyService.calculateCreditedPoints(testUser, 150)).thenReturn(165);
+        when(bookingRepository.save(any(Booking.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Booking completed = bookingService.completeBooking(bookingId);
+
+        assertEquals(165, completed.getPointsAwarded());
+        verify(loyaltyService).addPointsToUser(testUser, 150);
+        verify(activityLogRepository).save(argThat(log -> log.getPointsEarned() == 165));
+    }
 }

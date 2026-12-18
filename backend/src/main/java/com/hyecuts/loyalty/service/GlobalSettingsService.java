@@ -4,6 +4,7 @@ import com.hyecuts.loyalty.model.GlobalSettings;
 import com.hyecuts.loyalty.repository.GlobalSettingsRepository;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 
 @Service
@@ -22,9 +23,27 @@ public class GlobalSettingsService {
 
     public int getPointsPerMyr() {
         try {
-            return Integer.parseInt(getSettingValue("POINTS_PER_MYR", "10"));
+            return Integer.parseInt(getSettingValue("POINTS_PER_MYR", "1"));
         } catch (NumberFormatException e) {
-            return 10;
+            return 1;
+        }
+    }
+
+    public BigDecimal getSeasonalMultiplier() {
+        try {
+            BigDecimal val = new BigDecimal(getSettingValue("SEASONAL_MULTIPLIER", "1.0"));
+            return val.compareTo(BigDecimal.ZERO) > 0 ? val : BigDecimal.ONE;
+        } catch (NumberFormatException e) {
+            return BigDecimal.ONE;
+        }
+    }
+
+    public int getReviewBonusPoints() {
+        try {
+            int val = Integer.parseInt(getSettingValue("REVIEW_BONUS_POINTS", "25"));
+            return Math.max(0, val);
+        } catch (NumberFormatException e) {
+            return 25;
         }
     }
 

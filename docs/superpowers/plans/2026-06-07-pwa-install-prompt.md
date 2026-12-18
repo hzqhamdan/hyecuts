@@ -130,13 +130,13 @@ git commit -m "feat: add PWAInstallPrompt component"
 
 ---
 
-### Task 3: Add Localization Strings
+### Task 3: Add Localization Strings [COMPLETED]
 
 **Files:**
 - Modify: `src/i18n/locales/en.json`
 - Modify: `src/i18n/locales/ms.json`
 
-- [ ] **Step 1: Update en.json**
+- [x] **Step 1: Update en.json**
 
 ```json
 {
@@ -148,7 +148,7 @@ git commit -m "feat: add PWAInstallPrompt component"
 }
 ```
 
-- [ ] **Step 2: Update ms.json**
+- [x] **Step 2: Update ms.json**
 
 ```json
 {
@@ -160,7 +160,7 @@ git commit -m "feat: add PWAInstallPrompt component"
 }
 ```
 
-- [ ] **Step 3: Commit**
+- [x] **Step 3: Commit**
 
 ```bash
 git add src/i18n/locales/en.json src/i18n/locales/ms.json
@@ -169,12 +169,12 @@ git commit -m "feat: add PWA installation translations"
 
 ---
 
-### Task 4: Integrate into BookingFlow
+### Task 4: Integrate into BookingFlow [COMPLETED]
 
 **Files:**
 - Modify: `src/components/booking/BookingFlow.tsx`
 
-- [ ] **Step 1: Import and add PWAInstallPrompt to Success screen**
+- [x] **Step 1: Import and add PWAInstallPrompt to Success screen**
 
 ```tsx
 // Around the success state rendering (usually after the booking reference)
@@ -184,7 +184,7 @@ import PWAInstallPrompt from '../ui/PWAInstallPrompt';
 <PWAInstallPrompt />
 ```
 
-- [ ] **Step 2: Commit**
+- [x] **Step 2: Commit**
 
 ```bash
 git add src/components/booking/BookingFlow.tsx

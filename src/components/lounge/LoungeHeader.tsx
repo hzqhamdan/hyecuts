@@ -4,7 +4,7 @@ import { ArrowLeft, Bell, Globe, Menu, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 
 interface Notification {
-  id: number;
+  id: string | number;
   title: string;
   message: string;
   isRead: boolean;
@@ -95,11 +95,15 @@ const LoungeHeader = ({ onLogout, onToggleLanguage, showNotifications, onToggleN
                 className="absolute right-0 mt-4 w-72 bg-surface-card border border-hairline shadow-overlay z-50 overflow-hidden"
               >
                 <div className="p-4 border-b border-black/5 dark:border-white/5 bg-neutral-50 dark:bg-zinc-900/50">
-                  <h4 className="font-serif text-sm uppercase tracking-widest">Notifications</h4>
+                  <h4 className="font-serif text-sm uppercase tracking-widest">
+                    {t('lounge.notifications_title', { defaultValue: 'Notifications' })}
+                  </h4>
                 </div>
                 <div className="max-h-80 overflow-y-auto">
                   {notifications.length === 0 ? (
-                    <div className="p-6 text-center text-[10px] uppercase tracking-widest text-ink-muted">No notifications</div>
+                    <div className="p-6 text-center text-[10px] uppercase tracking-widest text-ink-muted">
+                      {t('lounge.no_notifications', { defaultValue: 'No notifications' })}
+                    </div>
                   ) : (
                     notifications.map((notif) => (
                       <div key={notif.id} className={`p-4 border-b border-black/5 dark:border-white/5 last:border-0 hover:bg-neutral-50 dark:hover:bg-zinc-900/50 transition-colors ${!notif.isRead ? 'bg-black/5 dark:bg-white/5' : ''}`}>

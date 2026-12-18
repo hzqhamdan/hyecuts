@@ -32,6 +32,16 @@ public class RewardController {
         return ResponseEntity.ok(rewardService.createReward(reward));
     }
 
+    @PutMapping("/{id}")
+    public ResponseEntity<Reward> updateReward(@PathVariable UUID id, @RequestBody Reward updates) {
+        return ResponseEntity.ok(rewardService.updateReward(id, updates));
+    }
+
+    @PutMapping("/{id}/deactivate")
+    public ResponseEntity<Reward> deactivateReward(@PathVariable UUID id) {
+        return ResponseEntity.ok(rewardService.deactivateReward(id));
+    }
+
     @PostMapping("/redeem/{userId}/{rewardId}")
     public ResponseEntity<String> redeemReward(@PathVariable UUID userId, @PathVariable UUID rewardId, @AuthenticationPrincipal CustomUserDetails principal) {
         AuthorizationUtil.requireSelfOrAdmin(principal, userId);
@@ -47,5 +57,14 @@ public class RewardController {
     public ResponseEntity<List<Voucher>> getUserVouchers(@PathVariable UUID userId, @AuthenticationPrincipal CustomUserDetails principal) {
         AuthorizationUtil.requireSelfOrAdmin(principal, userId);
         return ResponseEntity.ok(rewardService.getUserVouchers(userId));
+    }
+
+    @GetMapping("/vouchers/{userId}/{voucherId}/qr")
+    public ResponseEntity<?> getVoucherQr(
+            @PathVariable UUID userId,
+            @PathVariable String voucherId,
+            @AuthenticationPrincipal CustomUserDetails principal) {
+        AuthorizationUtil.requireSelfOrAdmin(principal, userId);
+        return ResponseEntity.ok(rewardService.generateVoucherQr(userId, voucherId));
     }
 }

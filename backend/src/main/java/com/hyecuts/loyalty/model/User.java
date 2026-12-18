@@ -105,6 +105,15 @@ public class User {
     @Column(name = "booking_restricted_until")
     private LocalDateTime bookingRestrictedUntil;
 
+    @Column(name = "pdpa_consent_at")
+    private LocalDateTime pdpaConsentAt;
+
+    @Column(name = "streak_weeks", nullable = false)
+    private Integer streakWeeks = 0;
+
+    @Column(name = "last_completed_booking_at")
+    private LocalDateTime lastCompletedBookingAt;
+
     public User() {}
 
     // Special setter to handle the hairProfile object from frontend
@@ -167,4 +176,10 @@ public class User {
     public void setOauthProvider(String oauthProvider) { this.oauthProvider = oauthProvider; }
     public LocalDateTime getBookingRestrictedUntil() { return bookingRestrictedUntil; }
     public void setBookingRestrictedUntil(LocalDateTime bookingRestrictedUntil) { this.bookingRestrictedUntil = bookingRestrictedUntil; }
+    public LocalDateTime getPdpaConsentAt() { return pdpaConsentAt; }
+    public void setPdpaConsentAt(LocalDateTime pdpaConsentAt) { this.pdpaConsentAt = pdpaConsentAt; }
+    public Integer getStreakWeeks() { return streakWeeks; }
+    public void setStreakWeeks(Integer streakWeeks) { this.streakWeeks = streakWeeks; }
+    public LocalDateTime getLastCompletedBookingAt() { return lastCompletedBookingAt; }
+    public void setLastCompletedBookingAt(LocalDateTime lastCompletedBookingAt) { this.lastCompletedBookingAt = lastCompletedBookingAt; }
 }

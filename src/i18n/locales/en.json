@@ -28,7 +28,9 @@
       "staff_manager": "Staff Roster",
       "reviews": "Review Queue",
       "loyalty_config": "Loyalty Config",
-      "analytics": "Analytics"
+      "analytics": "Analytics",
+      "validator": "Voucher Validator",
+      "history": "Fulfillment Log"
     },
     "session_active": "Session Active",
     "owner_access": "Owner Access",
@@ -85,7 +87,11 @@
       "total_fee": "Total Fee",
       "complete_award": "Complete & Award Points",
       "completing": "Completing...",
-      "completed_today": "Completed Today"
+      "completed_today": "Completed Today",
+      "confirm": "Confirm",
+      "no_show": "No-Show",
+      "cancel": "Cancel",
+      "staff": "Barber"
     },
     "loyalty": {
       "loading": "Loading configuration...",
@@ -169,7 +175,18 @@
     "delete_confirm": "Are you sure you want to permanently delete your account and all associated data? This action is irreversible.",
     "delete_submitted": "Account deletion request submitted. Deletion will be completed within 30 days.",
     "delete_error": "Failed to delete your account. Please try again or contact support.",
-    "close": "Close"
+    "close": "Close",
+    "benefits_title": "Tier Privileges",
+    "benefits_subtitle": "Active perks unlocked by your status",
+    "vouchers_title": "Active Vouchers",
+    "vouchers_subtitle": "Present your code or QR at the studio",
+    "no_vouchers": "No active vouchers yet.",
+    "show_qr": "Show Code & QR",
+    "hide_qr": "Hide Code",
+    "claim_benefit": "Claim Privilege",
+    "claimed": "Claimed",
+    "notifications_title": "Notifications",
+    "no_notifications": "No notifications"
   },
   "booking": {
     "title": "Atelier Booking",
@@ -206,13 +223,31 @@
     "duration": "Duration",
     "securing": "Securing Appointment...",
     "view_appointments": "View My Appointments",
-    "closed_note": "Thursday is closed. Choose a day that works with your schedule.",
+    "closed_note": "Open daily from 12:00 PM (Friday from 2:30 PM). Choose a day that works with your schedule.",
     "barber_note": "Haiqal and Naim are the listed team members in the studio notes.",
     "service_note": "Choose from the Hyecuts service menu.",
     "policy_note": "Please confirm your appointment details and the studio policy reminders.",
     "appointment_confirmed": "Your appointment has been confirmed.",
     "arrive_early": "Please arrive early and bring your booking reference.",
-    "notes": "Hyecuts Notes"
+    "notes": "Hyecuts Notes",
+    "my_appointments": "My Appointments",
+    "loading_appointments": "Loading Appointments...",
+    "no_appointments": "No Appointments Yet",
+    "no_appointments_desc": "You haven't made any bookings.",
+    "book_appointment": "Book an Appointment",
+    "reschedule_btn": "Reschedule",
+    "cancel_btn": "Cancel",
+    "cancel_confirm_free": "Cancel this appointment? Cancellations more than 24 hours before your slot are free.",
+    "cancel_confirm_late": "This appointment is within 24 hours. Cancelling now incurs a 10-point penalty. Proceed?",
+    "leave_review": "Leave Review",
+    "review_submitted": "Review Submitted",
+    "booked_label": "Booked",
+    "mins": "mins",
+    "reschedule_title": "Reschedule Appointment",
+    "reschedule_select_date": "Select New Date",
+    "reschedule_select_time": "Select New Time",
+    "reschedule_confirm": "Confirm Reschedule",
+    "reschedule_error": "Could not reschedule appointment. Please try another slot."
   },
   "admin": {
     "atelier": "Atelier",
@@ -292,8 +327,10 @@
     },
     "status": {
       "PENDING": "Pending",
+      "CONFIRMED": "Confirmed",
       "COMPLETED": "Completed",
       "CANCELLED": "Cancelled",
+      "NO_SHOW": "No-Show",
       "APPROVED": "Approved",
       "REJECTED": "Rejected"
     },
@@ -390,6 +427,10 @@
     },
     "security": {
       "change_password": "Change Password",
+      "current_password": "Current Password",
+      "new_password": "New Password",
+      "update_password": "Update Password",
+      "password_updated": "Password updated successfully.",
       "pdpa_description": "Manage your personal data under the Personal Data Protection Act (PDPA) 2010.",
       "export_data": "Export Data (JSON)",
       "export_data_desc": "Download a copy of your personal data.",
@@ -410,7 +451,16 @@
     "login_cta": "Return to Authentication",
     "processing": "Processing...",
     "establish_profile": "Establish Profile",
-    "join_network": "Join the network to track your assets and bookings."
+    "join_network": "Join the network to track your assets and bookings.",
+    "or": "or",
+    "google_cta": "Sign in with Google",
+    "invalid_credentials": "Invalid credentials",
+    "network_error": "Network error or server unreachable"
+  },
+  "not_found": {
+    "title": "Page Not Found",
+    "subtitle": "The requested destination does not exist within The Studio.",
+    "return_home": "Return Home"
   },
   "pwa": {
     "install_title": "Install The Studio App",

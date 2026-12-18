@@ -1,0 +1,29 @@
+# Production profile (activated via SPRING_PROFILES_ACTIVE=prod).
+# Enforces Flyway schema migrations and Hibernate validation (no ddl-auto: update),
+# disables H2 console, and supports both Railway (PG*) and standard SPRING_DATASOURCE_* env vars.
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${PGHOST:localhost}:${PGPORT:5432}/${PGDATABASE:hyecuts}}
+    username: ${SPRING_DATASOURCE_USERNAME:${PGUSER:postgres}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${PGPASSWORD}}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+  h2:
+    console:
+      enabled: false
+
+qr:
+  secret: ${QR_SECRET}
+
+logging:
+  level:
+    root: INFO
+    org.springframework.security: WARN
+    org.springframework.web: WARN
+    com.hyecuts.loyalty: INFO

@@ -67,11 +67,13 @@ public class LoyaltyController {
     }
 
     @PostMapping("/redeem/{userId}")
-    public ResponseEntity<String> redeemPoints(@PathVariable UUID userId, @RequestParam int cost) {
+    public ResponseEntity<String> redeemPoints(@PathVariable UUID userId, @RequestParam int cost,
+                                               @AuthenticationPrincipal CustomUserDetails principal) {
         if (cost < 0) {
             return ResponseEntity.badRequest().body("Cost must not be negative.");
         }
-        boolean success = loyaltyService.redeemPoints(userId, cost);
+        UUID actorId = principal != null ? principal.getId() : null;
+        boolean success = loyaltyService.redeemPointsWithAudit(userId, cost, actorId);
         if (success) {
             return ResponseEntity.ok("Points redeemed successfully");
         } else {

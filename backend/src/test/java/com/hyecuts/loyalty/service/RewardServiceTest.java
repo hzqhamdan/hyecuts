@@ -423,4 +423,21 @@ public class RewardServiceTest {
         reward.setMinTier("GOLD");
         assertRejected(reward, "GOLD");
     }
+
+    @Test
+    void redeemReward_rejectsSystemOnlyRewards() {
+        Reward quarterly = new Reward();
+        quarterly.setId(rewardId);
+        quarterly.setTitle("Quarterly Complimentary Service");
+        quarterly.setPointsCost(0);
+        quarterly.setMinTier("PATRON");
+        quarterly.setIsActive(true);
+        quarterly.setSystemOnly(true);
+        when(rewardRepository.findById(rewardId)).thenReturn(Optional.of(quarterly));
+
+        InvalidRequestException ex = assertThrows(InvalidRequestException.class,
+                () -> rewardService.redeemReward(userId, rewardId));
+        assertTrue(ex.getMessage().toLowerCase().contains("automatically"));
+        verifyNoInteractions(voucherRepository, loyaltyService);
+    }
 }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, User as UserIcon, MoreHorizontal, ArrowUpDown, Shield } from 'lucide-react';
+import { Search, User as UserIcon, MoreHorizontal, ArrowUpDown, Shield, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { api } from '../../api/client';
@@ -17,6 +17,7 @@ export function MemberManager() {
   // shows the new balance and tier as soon as the list refetches after a change.
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const [adjustAmount, setAdjustAmount] = useState(0);
+  const [pointsSort, setPointsSort] = useState<'none' | 'asc' | 'desc'>('none');
 
   const { data: members = [], isLoading } = useQuery<AdminMember[]>({
     queryKey: ['members', token],
@@ -29,6 +30,7 @@ export function MemberManager() {
     mutationFn: ({ userId, amount }: { userId: string, amount: number }) =>
       api.post(`/admin/points/adjust/${userId}?points=${String(amount)}`, { token: token ?? undefined }),
     onSuccess: () => {
+      setAdjustAmount(0);
       void queryClient.invalidateQueries({ queryKey: ['members', token] });
     }
   });
@@ -46,10 +48,16 @@ export function MemberManager() {
 
   const tiers = ['MEMBER', 'INSIDER', 'ARTISAN', 'CONNOISSEUR', 'PATRON'];
 
-  const filteredMembers = members.filter(m => 
-    m.email.toLowerCase().includes(searchTerm.toLowerCase()) || 
-    (m.fullName ?? '').toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredMembers = members
+    .filter(m =>
+      m.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (m.fullName ?? '').toLowerCase().includes(searchTerm.toLowerCase())
+    )
+    .sort((a, b) => {
+      if (pointsSort === 'asc') return a.currentPoints - b.currentPoints;
+      if (pointsSort === 'desc') return b.currentPoints - a.currentPoints;
+      return 0;
+    });
 
   return (
     <div className="space-y-16">
@@ -76,7 +84,17 @@ export function MemberManager() {
             <tr className="border-b border-zinc-100 dark:border-zinc-800 text-[10px] uppercase tracking-widest text-ink-faint font-bold">
               <th className="p-6 font-medium">{t('atelier.members.name', { defaultValue: 'Member' })}</th>
               <th className="p-6 font-medium">{t('atelier.members.tier', { defaultValue: 'Tier' })}</th>
-              <th className="p-6 font-medium flex items-center gap-2">{t('atelier.members.points', { defaultValue: 'Points' })} <ArrowUpDown size={12} /></th>
+              <th className="p-6 font-medium">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPointsSort(prev => prev === 'desc' ? 'asc' : 'desc');
+                  }}
+                  className="inline-flex items-center gap-2 uppercase tracking-widest hover:text-black dark:hover:text-white transition-colors"
+                >
+                  {t('atelier.members.points', { defaultValue: 'Points' })} <ArrowUpDown size={12} />
+                </button>
+              </th>
               <th className="p-6 font-medium">{t('atelier.members.lifetime_points', { defaultValue: 'Lifetime' })}</th>
               <th className="p-6 font-medium text-right">{t('atelier.members.actions', { defaultValue: 'Actions' })}</th>
             </tr>
@@ -139,9 +157,10 @@ export function MemberManager() {
           >
             <button 
               onClick={() => { setSelectedMemberId(null); }}
+              aria-label="Close drawer"
               className="absolute top-12 left-12 p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-full transition-all text-black dark:text-white"
             >
-              <ArrowUpDown className="rotate-90" size={20} />
+              <X size={20} />
             </button>
 
             <div className="mt-20 space-y-16">
@@ -185,7 +204,6 @@ export function MemberManager() {
                   <button 
                     onClick={() => {
                       adjustMutation.mutate({ userId: selectedMember.id, amount: adjustAmount });
-                      setAdjustAmount(0);
                     }}
                     disabled={adjustAmount === 0 || adjustMutation.isPending}
                     className="w-full py-4 bg-black dark:bg-white text-white dark:text-black text-[10px] uppercase tracking-widest font-bold hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-all disabled:opacity-30"

@@ -193,4 +193,51 @@ class BenefitsServiceTest {
         verify(userRepository, never()).save(any(User.class));
         verify(globalSettingsService, never()).getBirthdayBonusPoints();
     }
+
+    @Test
+    void canRedeemBeardTrim_andRedeem_enforceArtisanTierAndMonthlyReset() {
+        user.setTier(Tier.INSIDER);
+        userExists();
+        assertFalse(benefitsService.canRedeemBeardTrim(userId));
+
+        user.setTier(Tier.ARTISAN);
+        assertTrue(benefitsService.canRedeemBeardTrim(userId));
+
+        benefitsService.redeemBeardTrim(userId);
+        assertNotNull(user.getLastBeardTrimRedeemed());
+        assertFalse(benefitsService.canRedeemBeardTrim(userId));
+        assertThrows(com.hyecuts.loyalty.exception.InvalidRequestException.class,
+                () -> benefitsService.redeemBeardTrim(userId));
+    }
+
+    @Test
+    void hasPriorityBooking_trueOnlyForConnoisseurAndPatron() {
+        assertFalse(benefitsService.hasPriorityBooking(Tier.MEMBER));
+        assertFalse(benefitsService.hasPriorityBooking(Tier.INSIDER));
+        assertFalse(benefitsService.hasPriorityBooking(Tier.ARTISAN));
+        assertTrue(benefitsService.hasPriorityBooking(Tier.CONNOISSEUR));
+        assertTrue(benefitsService.hasPriorityBooking(Tier.PATRON));
+    }
+
+    @Test
+    void canRedeemQuarterlyService_requiresPatronAndActiveVoucher() {
+        user.setTier(Tier.CONNOISSEUR);
+        userExists();
+        assertFalse(benefitsService.canRedeemQuarterlyService(userId));
+
+        user.setTier(Tier.PATRON);
+        com.hyecuts.loyalty.model.Reward quarterly = new com.hyecuts.loyalty.model.Reward();
+        quarterly.setId(UUID.randomUUID());
+        quarterly.setTitle("Quarterly Complimentary Service");
+        com.hyecuts.loyalty.model.Voucher active = new com.hyecuts.loyalty.model.Voucher();
+        active.setId("Q-1234567890");
+        active.setReward(quarterly);
+        active.setStatus(com.hyecuts.loyalty.model.Voucher.VoucherStatus.ACTIVE);
+
+        when(rewardRepository.findFirstByTitle("Quarterly Complimentary Service"))
+                .thenReturn(Optional.of(quarterly));
+        when(voucherRepository.findByUser_Id(userId)).thenReturn(java.util.List.of(active));
+
+        assertTrue(benefitsService.canRedeemQuarterlyService(userId));
+    }
 }

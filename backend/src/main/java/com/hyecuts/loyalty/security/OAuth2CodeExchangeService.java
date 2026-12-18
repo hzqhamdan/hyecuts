@@ -24,12 +24,18 @@ import java.util.concurrent.ConcurrentHashMap;
 public class OAuth2CodeExchangeService {
 
     private static final long TTL_MILLIS = 60_000; // 1 minute
+    private static final int MAX_ENTRIES = 10_000;
 
     private final Map<String, PendingLogin> pendingLogins = new ConcurrentHashMap<>();
 
     public String issueCode(UUID userId) {
+        long now = Instant.now().toEpochMilli();
+        pendingLogins.entrySet().removeIf(entry -> now > entry.getValue().expiresAtMillis());
+        if (pendingLogins.size() >= MAX_ENTRIES) {
+            pendingLogins.clear();
+        }
         String code = UUID.randomUUID().toString();
-        pendingLogins.put(code, new PendingLogin(userId, Instant.now().toEpochMilli() + TTL_MILLIS));
+        pendingLogins.put(code, new PendingLogin(userId, now + TTL_MILLIS));
         return code;
     }
 

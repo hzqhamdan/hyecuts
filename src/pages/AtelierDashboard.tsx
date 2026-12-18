@@ -9,7 +9,9 @@ import {
   ShieldCheck,
   Globe,
   MessageSquareQuote,
-  Shield
+  Shield,
+  QrCode,
+  History
 } from 'lucide-react';
 import { useNavigate, Outlet, useLocation, NavLink } from 'react-router-dom';
 import { firstNonEmpty } from '../utils/text';
@@ -177,6 +179,50 @@ export default function AtelierDashboard() {
               )}
             </NavLink>
           )}
+          {isStaff && (
+            <NavLink
+              to="/admin/validator"
+              className={({ isActive }) =>
+                `flex items-center justify-between px-4 py-3 transition-all duration-300 group whitespace-nowrap ${
+                  isActive
+                    ? 'bg-black dark:bg-white text-white dark:text-black'
+                    : 'text-ink-faint hover:text-black dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-zinc-900'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <div className="flex items-center gap-3 sm:gap-4">
+                    <QrCode size={18} />
+                    <span className="text-[10px] sm:text-xs font-bold tracking-widest uppercase">{t('atelier.nav.validator', { defaultValue: 'Voucher Validator' })}</span>
+                  </div>
+                  {isActive && <motion.div layoutId="nav-indicator" className="w-1.5 h-1.5 bg-white dark:bg-black rounded-full ml-3 md:ml-0" />}
+                </>
+              )}
+            </NavLink>
+          )}
+          {isOwner && (
+            <NavLink
+              to="/admin/history"
+              className={({ isActive }) =>
+                `flex items-center justify-between px-4 py-3 transition-all duration-300 group whitespace-nowrap ${
+                  isActive
+                    ? 'bg-black dark:bg-white text-white dark:text-black'
+                    : 'text-ink-faint hover:text-black dark:hover:text-white hover:bg-zinc-50 dark:hover:bg-zinc-900'
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <div className="flex items-center gap-3 sm:gap-4">
+                    <History size={18} />
+                    <span className="text-[10px] sm:text-xs font-bold tracking-widest uppercase">{t('atelier.nav.history', { defaultValue: 'Fulfillment Log' })}</span>
+                  </div>
+                  {isActive && <motion.div layoutId="nav-indicator" className="w-1.5 h-1.5 bg-white dark:bg-black rounded-full ml-3 md:ml-0" />}
+                </>
+              )}
+            </NavLink>
+          )}
         </nav>
 
         <div className="hidden md:flex flex-col p-8 border-t border-zinc-100 dark:border-zinc-800 mt-auto">
@@ -202,7 +248,7 @@ export default function AtelierDashboard() {
               <div className="text-[10px] uppercase tracking-widest">
                 <p className="font-bold text-black dark:text-white">{t('atelier.session_active')}</p>
                 <p className="text-ink-faint font-bold">
-                  {user?.role === 'owner' ? t('atelier.owner_access') : firstNonEmpty(user?.role.replace('_', ' ')) ?? 'Staff Access'}
+                  {isOwner ? t('atelier.owner_access') : firstNonEmpty(user?.role.replace('_', ' ')) ?? 'Staff Access'}
                 </p>
               </div>
             </div>
@@ -229,7 +275,7 @@ export default function AtelierDashboard() {
             {i18n.language === 'en' ? 'EN' : 'MY'}
           </button>
           <div className="flex items-center gap-2 text-[9px] uppercase tracking-widest text-ink-faint font-bold">
-            <ShieldCheck size={12} /> {user?.role === 'owner' ? 'Owner' : 'Staff'}
+            <ShieldCheck size={12} /> {isOwner ? 'Owner' : 'Staff'}
           </div>
           <button 
             onClick={() => { logout(); void navigate('/'); }}

@@ -4,7 +4,6 @@ import com.hyecuts.loyalty.model.ActivityLog;
 import com.hyecuts.loyalty.model.AdminAuditLog;
 import com.hyecuts.loyalty.model.User;
 import com.hyecuts.loyalty.model.Voucher;
-import com.hyecuts.loyalty.repository.VoucherRepository;
 import com.hyecuts.loyalty.security.CustomUserDetails;
 import com.hyecuts.loyalty.service.GamificationService;
 import com.hyecuts.loyalty.service.LoyaltyService;
@@ -32,16 +31,20 @@ public class AdminController {
     private final LoyaltyService loyaltyService;
     private final RewardService rewardService;
     private final GamificationService gamificationService;
-    private final VoucherRepository voucherRepository;
 
-    public AdminController(LoyaltyService loyaltyService, RewardService rewardService, GamificationService gamificationService, VoucherRepository voucherRepository) {
+    public AdminController(LoyaltyService loyaltyService, RewardService rewardService, GamificationService gamificationService) {
         this.loyaltyService = loyaltyService;
         this.rewardService = rewardService;
         this.gamificationService = gamificationService;
-        this.voucherRepository = voucherRepository;
     }
 
-    // Assuming RewardRedemption needs mapping/fix later if it references LoyaltyProfile
+    public record ValidateVoucherRequest(String code) {}
+
+    @PostMapping("/redemptions/validate")
+    public ResponseEntity<Voucher> validateAndFulfill(@RequestBody ValidateVoucherRequest request) {
+        return ResponseEntity.ok(rewardService.validateAndFulfillCode(request == null ? null : request.code()));
+    }
+
     @PostMapping("/redemptions/{redemptionId}/fulfill")
     public ResponseEntity<Object> fulfillRedemption(@PathVariable String redemptionId) {
         return ResponseEntity.ok(rewardService.fulfillVoucher(redemptionId));

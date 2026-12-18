@@ -7,6 +7,7 @@ import com.hyecuts.loyalty.exception.UsernameAlreadyInUseException;
 import com.hyecuts.loyalty.security.RateLimitExceededException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -87,6 +88,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiError> handleConcurrentUpdate(OptimisticLockingFailureException ex) {
         return build(HttpStatus.CONFLICT, "Conflict",
                 "This record was changed by another request. Please try again.", null);
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        log.warn("Data integrity violation: {}", ex.getMostSpecificCause().getMessage());
+        return build(HttpStatus.CONFLICT, "Conflict",
+                "This operation conflicts with existing data. Please try again.", null);
     }
 
     @ExceptionHandler(RateLimitExceededException.class)

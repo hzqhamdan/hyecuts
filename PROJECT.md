@@ -118,27 +118,26 @@ hyecuts/
 - Calendar `.ics` export for appointments
 
 ### Loyalty Engine
-- **Tiers (lifetime points):** Initiate (0) → Member (250) → Artisan (750) → Connoisseur (2,000) → Patron (5,000)
-- Points earned via: services, first booking bonus (50), birthday (100), reviews (25), referrals (75+25), missions
-- Tier based on `lifetime_points` (spending points does not demote)
-- 180-day inactivity = one tier demotion
-- Badges, missions, referral codes (7-day unlock delay)
+- **Tiers (lifetime points):** Member (0) → Insider (100) → Artisan (350) → Connoisseur (750) → Patron (1,500)
+- **Earn Rate:** 1 MYR = 1 point (configurable via `POINTS_PER_MYR` + `SEASONAL_MULTIPLIER`); Insider+ earns +10% bonus
+- **Tier Benefits:** Monthly free beard trim (Artisan+), priority booking & birthday bonus points (Connoisseur+), quarterly complimentary service voucher (Patron)
+- Tier based strictly on `lifetime_points` (redemptions, penalties, and negative adjustments never decrement `lifetime_points` or auto-demote)
+- Automated milestone badges, weekly streaks, and mission progression on booking completion
 
 ### Member Lounge
-- Status card with tier name, progress arc, appointment summary, streak counter
-- Reward portfolio with point-based redemption and voucher modal
-- Activity feed (earn/redeem/tier change/mission log)
-- Missions panel, badge showcase
-- Profile modal with General, Hair Profile, Security tabs; PDPA data export and account deletion
+- Status card with tier name, progress arc (driven by `lifetimePoints`), and appointment summary
+- Reward portfolio with point-based redemption, voucher modal, Active Vouchers panel with 60-min HMAC QR codes, and Tier Privileges panel
+- Activity feed (earn/redeem/penalty/birthday/review/mission log), missions panel, badge showcase + full collection modal
+- Profile modal with General, Hair Profile, Security tabs (including Change Password, PDPA JSON export, and account anonymization)
 
 ### Atelier Dashboard
-- **Bookings Manager:** View/manage all appointments, mark complete (awards points), cancel
-- **Member Manager:** Searchable registry, point adjustment, tier override (all audited)
-- **Staff Manager:** Team roster, service assignments, working hours, days off
-- **Loyalty Configurator:** Point ratio, seasonal multipliers, manual adjustments
-- **Rewards Inventory:** Catalog management (title, cost, tier requirement, stock)
-- **Analytics:** Business metrics with Recharts
-- **Fulfillment History:** Full audit log of point/tier changes
+- **Bookings Manager:** View/manage appointments (Confirm, Complete & Award Points, Mark No-Show, Cancel)
+- **Member Manager:** Searchable/sortable registry, point adjustment, tier override (all audited)
+- **Staff Manager:** DB-backed team roster, schedule editor, add/deactivate specialist
+- **Review Queue:** Approve (+25 pts) or reject member post-service reviews
+- **Loyalty Configurator:** Point ratio, seasonal multipliers, manual adjustments, rewards catalog
+- **Voucher Validator & Fulfillment Log:** Validate plain voucher IDs or 60-min HMAC QR codes and inspect activity audit history
+- **Analytics:** Live DB-aggregated KPIs and Recharts visualizations
 
 ### Internationalization
 - Full English and Bahasa Malaysia support
@@ -158,9 +157,9 @@ hyecuts/
 
 | Layer | Tool | What's Covered |
 |---|---|---|
-| Unit (frontend) | Vitest | Gamification logic (points, tiers, progress) |
-| Unit (backend) | JUnit 5 + Mockito | LoyaltyService (points, redemption, tier promotion) |
-| E2E | Playwright | Smoke tests (title, navigation), theme inversion |
+| Unit (frontend) | Vitest + RTL | Guards, auth context, OAuth callback, booking flow & store, reschedule modal, payment step, rewards inventory, missions, tier progress, API client, tokens, i18n, utils |
+| Unit & Slice (backend) | JUnit 5 + Mockito + `@DataJpaTest` + `@WebMvcTest` | Auth, JWT, rate limiting, bookings & hours parity, loyalty & tiers, benefits, rewards & HMAC QR, staff, reviews, gamification, analytics, Flyway schema coverage |
+| E2E | Playwright | Full member, guest, admin, profile, booking, validator, review queue, i18n, dark theme, 404, and mobile responsive flows |
 
 ---
 

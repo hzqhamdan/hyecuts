@@ -13,7 +13,7 @@ import { firstNonEmpty } from '../../utils/text';
 // Initialize Stripe outside of component to avoid recreating the object
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || 'pk_test_placeholder');
 
-function CheckoutForm({ onSuccess }: { onSuccess: () => void }) {
+function CheckoutForm({ onSuccess }: { onSuccess: (paymentIntentId?: string) => void }) {
   const { t } = useTranslation();
   const stripe = useStripe();
   const elements = useElements();
@@ -28,13 +28,9 @@ function CheckoutForm({ onSuccess }: { onSuccess: () => void }) {
     setIsProcessing(true);
     setErrorMessage(null);
 
-    const { error } = await stripe.confirmPayment({
+    const { error, paymentIntent } = await stripe.confirmPayment({
       elements,
-      confirmParams: {
-        // We will rely on a redirect or handle it on the same page depending on setup.
-        // If we want to stay on the same page and handle state:
-        // return_url is required by default for some payment methods, but we can bypass redirect if possible
-      },
+      confirmParams: {},
       redirect: 'if_required'
     });
 
@@ -43,7 +39,7 @@ function CheckoutForm({ onSuccess }: { onSuccess: () => void }) {
       setIsProcessing(false);
     } else {
       // Payment succeeded
-      onSuccess();
+      onSuccess(paymentIntent.id);
     }
   };
 
@@ -77,7 +73,7 @@ function CheckoutForm({ onSuccess }: { onSuccess: () => void }) {
   );
 }
 
-export function PaymentStep({ serviceId, onPaymentSuccess }: { serviceId: number | undefined; onPaymentSuccess: () => void }) {
+export function PaymentStep({ serviceId, onPaymentSuccess }: { serviceId: number | undefined; onPaymentSuccess: (paymentIntentId?: string) => void }) {
   const { t } = useTranslation();
   const { token } = useAuth();
   const { clientSecret, setClientSecret, depositAmount, setDepositAmount } = useBookingStore();

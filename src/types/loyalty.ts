@@ -36,6 +36,8 @@ export interface LoyaltyProfile {
   username: string;
   fullName: string;
   pointsBalance: number;
+  lifetimePoints: number;
+  streakWeeks?: number;
   currentTier: string;
   dob: string;
   phone: string;
@@ -56,6 +58,56 @@ export interface Reward {
   minTier: string | null;
   stockCount: number | null; // null = unlimited
   isActive: boolean;
+  systemOnly?: boolean;
+}
+
+export interface Voucher {
+  id: string;
+  reward: Reward;
+  status: 'ACTIVE' | 'REDEEMED' | 'EXPIRED';
+  issuedAt: string;
+  redeemedAt?: string | null;
+  expiresAt?: string | null;
+}
+
+export interface BenefitsSummary {
+  tier: string;
+  insiderBonusPercent: number;
+  canRedeemBeardTrim: boolean;
+  lastBeardTrimRedeemed: string | null;
+  canRedeemBirthdayBonus: boolean;
+  birthdayBonusPoints: number;
+  birthMonth: number | null;
+  canRedeemQuarterlyService: boolean;
+  hasPriorityBooking: boolean;
+}
+
+export interface StaffMember {
+  id: string;
+  name: string;
+  role: string;
+  scheduleJson: string | null;
+  isActive: boolean;
+}
+
+export interface ReviewItem {
+  id: string;
+  user: {
+    id?: string;
+    fullName: string | null;
+    email: string;
+  };
+  booking?: {
+    id: string;
+    appointmentTime: string;
+    service?: {
+      name: string;
+    };
+  } | null;
+  rating: number;
+  comment: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  createdAt: string;
 }
 
 export interface ActivityLog {
@@ -109,11 +161,14 @@ export interface Booking {
   } | null;
   guestName?: string | null;
   guestEmail?: string | null;
+  staffName?: string | null;
   appointmentTime: string;
   service: {
     name: string;
   };
-  status: 'PENDING' | 'COMPLETED' | 'CANCELLED';
+  status: 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED' | 'NO_SHOW';
   totalPriceMyr: number;
+  pointsAwarded?: number | null;
+  adminNotes?: string | null;
   createdAt?: string;
 }

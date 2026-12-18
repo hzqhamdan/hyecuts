@@ -32,24 +32,39 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         String email = (String) attributes.get("email");
         String name = (String) attributes.get("name");
         Object emailVerifiedAttr = attributes.get("email_verified");
-        boolean emailNotVerified = "false".equalsIgnoreCase(String.valueOf(emailVerifiedAttr));
+        // Fail closed: require explicit email_verified == true from the provider.
+        boolean emailVerified = Boolean.TRUE.equals(emailVerifiedAttr)
+                || "true".equalsIgnoreCase(String.valueOf(emailVerifiedAttr));
         String provider = userRequest.getClientRegistration().getRegistrationId(); // "google"
 
-        if (email == null || email.isBlank() || emailNotVerified) {
+        if (email == null || email.isBlank() || !emailVerified) {
             throw new OAuth2AuthenticationException(
                     new OAuth2Error("email_not_verified"),
                     "The identity provider did not return a verified email address.");
         }
 
-        User existing = userRepository.findByEmail(email).orElse(null);
+        String normalizedEmail = email.trim();
+        java.util.List<User> matches = userRepository.findAllByEmailIgnoreCase(normalizedEmail);
+        if (matches.size() > 1) {
+            throw new OAuth2AuthenticationException(
+                    new OAuth2Error("account_email_conflict"),
+                    "An account with this email already exists. Please log in with your password instead.");
+        }
+        User existing = matches.isEmpty() ? null : matches.get(0);
         User user;
 
         if (existing == null) {
+            // Also ensure no existing account holds this email as their username.
+            if (userRepository.existsByUsernameIgnoreCase(normalizedEmail)) {
+                throw new OAuth2AuthenticationException(
+                        new OAuth2Error("account_email_conflict"),
+                        "An account with this email already exists. Please log in with your password instead.");
+            }
             // First time we've seen this email — safe to create, since Google has
             // just verified the requester controls this inbox.
             User newUser = new User();
-            newUser.setEmail(email);
-            newUser.setUsername(email);
+            newUser.setEmail(normalizedEmail);
+            newUser.setUsername(normalizedEmail);
             newUser.setFullName(name);
             newUser.setRole("ROLE_USER");
             newUser.setPasswordHash(java.util.UUID.randomUUID().toString());

@@ -38,6 +38,8 @@ test.describe('Atelier', () => {
       ['Review Queue', 'Review Queue'],
       ['Loyalty Config', 'Economy Center'],
       ['Analytics', 'Atelier Overview'],
+      ['Voucher Validator', 'The Validator'],
+      ['Fulfillment Log', 'Fulfillment History'],
     ];
     for (const [link, heading] of sections) {
       await page.getByRole('link', { name: link }).click();
@@ -188,5 +190,43 @@ test.describe('Economy center', () => {
     await target.fill('not-a-member');
     await apply.click();
     await expect(apply).toHaveText('Apply Adjustment (Error)');
+  });
+});
+
+test.describe('Voucher validator & review queue', () => {
+  test('validates an active voucher and rejects an unknown one', async ({ page, api }) => {
+    api.vouchers = [{
+      id: 'V-ABC1234567',
+      reward: { id: 'r-1', title: 'Complimentary Hair Cut', pointsCost: 200, isActive: true },
+      status: 'ACTIVE',
+      issuedAt: '2026-10-25T10:00:00',
+    }];
+    await page.goto('/admin/validator');
+    await page.getByPlaceholder('HC-XXXX-XXXX').fill('V-ABC1234567');
+    await page.getByRole('button', { name: 'Execute Validation' }).click();
+
+    await expect(page.getByText('Access Granted')).toBeVisible();
+    await expect(page.getByText(/V-ABC1234567 — Complimentary Hair Cut/)).toBeVisible();
+
+    await page.getByPlaceholder('HC-XXXX-XXXX').fill('V-DOESNOTEXIST');
+    await page.getByRole('button', { name: 'Execute Validation' }).click();
+    await expect(page.getByText('Access Denied')).toBeVisible();
+  });
+
+  test('approves a pending review and removes it from the queue', async ({ page, api }) => {
+    api.pendingReviews = [{
+      id: 'rev-1',
+      user: { fullName: 'Aiman Rahman', email: MEMBER.username },
+      rating: 5,
+      comment: 'Sharp fade and calm studio.',
+      status: 'PENDING',
+      createdAt: '2026-10-25T12:00:00',
+    }];
+    await page.goto('/admin/reviews');
+    await expect(page.getByText(/Sharp fade and calm studio/)).toBeVisible();
+    await page.getByRole('button', { name: /Approve/ }).click();
+
+    await expect(page.getByText('No pending reviews for validation.')).toBeVisible();
+    expect(api.sent('PUT', '/reviews/rev-1/approve')).toHaveLength(1);
   });
 });

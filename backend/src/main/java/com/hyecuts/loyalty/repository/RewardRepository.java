@@ -9,6 +9,7 @@ import java.util.UUID;
 
 public interface RewardRepository extends JpaRepository<Reward, UUID> {
     java.util.Optional<Reward> findByTitle(String title);
+    java.util.Optional<Reward> findFirstByTitle(String title);
 
     // Atomic claim-one-unit-of-stock: the WHERE stockCount > 0 makes this a
     // single conditional UPDATE the DB serializes per row, so two concurrent

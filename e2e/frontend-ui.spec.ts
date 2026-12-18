@@ -144,3 +144,12 @@ test.describe('Phone-width layout (375px)', () => {
     await expect(page).toHaveURL('/my-bookings');
   });
 });
+
+test.describe('Not found fallback', () => {
+  test('an unknown URL renders the Studio 404 screen with a way home', async ({ page }) => {
+    await page.goto('/does-not-exist');
+    await expect(page.getByRole('heading', { name: 'Page Not Found' })).toBeVisible();
+    await page.getByRole('button', { name: 'Return Home' }).click();
+    await expect(page).toHaveURL('/');
+  });
+});

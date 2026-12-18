@@ -18,6 +18,9 @@ const StaffManager = lazy(() => import('./components/atelier/StaffManager').then
 const ReviewQueue = lazy(() => import('./components/atelier/ReviewQueue').then(m => ({ default: m.ReviewQueue })));
 const LoyaltyConfigurator = lazy(() => import('./components/atelier/LoyaltyConfigurator').then(m => ({ default: m.LoyaltyConfigurator })));
 const OverviewView = lazy(() => import('./components/atelier/OverviewView').then(m => ({ default: m.OverviewView })));
+const ValidatorView = lazy(() => import('./components/atelier/ValidatorView').then(m => ({ default: m.ValidatorView })));
+const FulfillmentHistory = lazy(() => import('./components/atelier/FulfillmentHistory').then(m => ({ default: m.FulfillmentHistory })));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
 const THEME_STORAGE_KEY = 'hyecuts-theme-v2';
 
@@ -75,7 +78,10 @@ function AnimatedRoutes() {
             <Route path="reviews" element={<ReviewQueue />} />
             <Route path="loyalty" element={<LoyaltyConfigurator />} />
             <Route path="analytics" element={<OverviewView />} />
+            <Route path="validator" element={<ValidatorView />} />
+            <Route path="history" element={<FulfillmentHistory />} />
           </Route>
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </Suspense>
     </AnimatePresence>

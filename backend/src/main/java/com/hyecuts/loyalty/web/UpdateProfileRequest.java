@@ -20,5 +20,5 @@ public record UpdateProfileRequest(
     @Size(max = 32)  String dob,
     @Size(max = 32)  String phone,
     Map<String, String> hairProfile,
-    String avatar
+    @Size(max = 1_000_000) String avatar
 ) { }

@@ -45,7 +45,7 @@ This document contains all the information scraped and researched for Hyecuts Ba
 - **Monday:** 12:00 PM - 10:00 PM
 - **Tuesday:** 12:00 PM - 10:00 PM
 - **Wednesday:** 12:00 PM - 10:00 PM
-- **Thursday:** **Closed**
+- **Thursday:** 12:00 PM - 10:00 PM
 - **Friday:** 2:30 PM - 10:00 PM
 - **Saturday:** 12:00 PM - 10:00 PM
 - **Sunday:** 12:00 PM - 10:00 PM

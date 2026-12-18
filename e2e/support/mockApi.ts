@@ -72,6 +72,17 @@ export class MockApi {
   settings: Record<string, string> = { POINTS_PER_MYR: '1', SEASONAL_MULTIPLIER: '1.0' };
   /** What GET /bookings/all returns, shaped like the backend's Booking entity. */
   allBookings: unknown[] = [];
+  /** What GET /bookings/user/{id} returns. */
+  userBookings: unknown[] = [];
+  /** What GET /reviews/pending returns. */
+  pendingReviews: unknown[] = [];
+  /** What GET /staff returns. */
+  staff: { id: string; name: string; role: string; scheduleJson: string | null; isActive: boolean }[] = [
+    { id: 'st-1', name: 'Haiqal', role: 'Master Barber', scheduleJson: null, isActive: true },
+    { id: 'st-2', name: 'Naim', role: 'Senior Artisan', scheduleJson: null, isActive: true },
+  ];
+  /** What GET /rewards/vouchers/{id} returns. */
+  vouchers: { id: string; reward: { id: string; title: string; pointsCost: number; isActive: boolean }; status: string; issuedAt: string }[] = [];
   /** Credentials accepted by /auth/login, keyed by username. */
   accounts = new Map<string, { password: string; user: { id: string; role: string; token: string } }>([
     [MEMBER.username, { password: 'correct-horse', user: MEMBER }],
@@ -158,20 +169,39 @@ export class MockApi {
       return { json: { token: user.token, userId: user.id, role: user.role } };
     }
     if (method === 'POST' && path === '/auth/logout') return { status: 204, text: '' };
+    if (method === 'PUT' && path === '/auth/password') {
+      const { currentPassword, newPassword } = req.body as { currentPassword: string; newPassword: string };
+      if (!currentPassword || currentPassword === 'wrong') {
+        return { status: 400, json: { message: 'Current password is incorrect.' } };
+      }
+      if (!newPassword || newPassword.length < 8) {
+        return { status: 400, json: { message: 'New password must be between 8 and 72 characters' } };
+      }
+      return { json: { message: 'Password updated successfully.' } };
+    }
 
     if (method === 'GET' && path === '/services/active') return { json: this.services.filter(s => s.isActive) };
     if (method === 'POST' && path === '/bookings') return { json: { id: this.nextBookingId++, status: 'PENDING' } };
-    if (method === 'GET' && path.startsWith('/bookings/user/')) return { json: [] };
+    if (method === 'GET' && path.startsWith('/bookings/user/')) return { json: this.userBookings };
     if (method === 'GET' && (m = /^\/bookings\/availability\/(\d{4}-\d{2}-\d{2})$/.exec(path))) {
       const day = m[1];
       return { json: this.takenTimes.filter(time => time.startsWith(day)) };
     }
     if (method === 'GET' && path === '/bookings/all') return { json: this.allBookings };
-    if (method === 'PUT' && (m = /^\/bookings\/([\w-]+)\/complete$/.exec(path))) {
-      const id = m[1];
-      const booking = this.allBookings.find(b => (b as { id: string }).id === id) as { status: string } | undefined;
+    if (method === 'PUT' && (m = /^\/bookings\/([\w-]+)\/(complete|confirm|no-show|cancel)$/.exec(path))) {
+      const [, id, action] = m;
+      const statusMap: Record<string, string> = {
+        complete: 'COMPLETED',
+        confirm: 'CONFIRMED',
+        'no-show': 'NO_SHOW',
+        cancel: 'CANCELLED',
+      };
+      const allRow = this.allBookings.find(b => (b as { id: string }).id === id) as { status: string } | undefined;
+      const userRow = this.userBookings.find(b => (b as { id: string }).id === id) as { status: string } | undefined;
+      const booking = allRow ?? userRow;
       if (!booking) return { status: 404, json: { message: 'Booking not found' } };
-      booking.status = 'COMPLETED';
+      if (allRow) allRow.status = statusMap[action];
+      if (userRow) userRow.status = statusMap[action];
       return { json: booking };
     }
 
@@ -198,9 +228,79 @@ export class MockApi {
       if (method === 'DELETE') return { status: 204, text: '' };
     }
     if (method === 'GET' && path === '/rewards') {
-      return { json: [{ id: 'r-1', title: 'Complimentary Hair Cut', description: null, pointsCost: 200, minTier: null, stockCount: null, isActive: true }] };
+      return { json: [{ id: 'r-1', title: 'Complimentary Hair Cut', description: null, pointsCost: 200, minTier: null, stockCount: null, isActive: true, systemOnly: false }] };
+    }
+    if (method === 'GET' && /^\/rewards\/vouchers\/[\w-]+\/[\w-]+\/qr$/.test(path)) {
+      const parts = path.split('/');
+      const voucherId = parts[4];
+      return { json: { voucherId, token: `${voucherId}|9999999999|mockhmac`, expiresAt: '2026-10-26T12:00:00Z' } };
+    }
+    if (method === 'GET' && /^\/rewards\/vouchers\/[\w-]+$/.test(path)) return { json: this.vouchers };
+    if (method === 'GET' && /^\/benefits\/[\w-]+$/.test(path)) {
+      return {
+        json: {
+          tier: 'INSIDER',
+          insiderBonusPercent: 10,
+          canRedeemBeardTrim: false,
+          lastBeardTrimRedeemed: null,
+          canRedeemBirthdayBonus: false,
+          birthdayBonusPoints: 100,
+          birthMonth: 4,
+          canRedeemQuarterlyService: false,
+          hasPriorityBooking: false,
+        },
+      };
+    }
+    if (method === 'POST' && /^\/benefits\/[\w-]+\/beard-trim$/.test(path)) {
+      return { json: { status: 'REDEEMED', message: 'Monthly complimentary beard trim claimed.' } };
+    }
+    if (method === 'POST' && /^\/benefits\/[\w-]+\/birthday-bonus$/.test(path)) {
+      return { json: { status: 'AWARDED', pointsAwarded: 100 } };
     }
     if (method === 'GET' && path.startsWith('/gamification/')) return { json: [] };
+
+    if (method === 'GET' && (path === '/staff' || path === '/staff/active')) return { json: this.staff };
+    if (method === 'POST' && path === '/staff') {
+      const body = req.body as { name: string; role: string; scheduleJson?: string | null };
+      const created = { id: `st-${String(this.staff.length + 1)}`, name: body.name, role: body.role, scheduleJson: body.scheduleJson ?? null, isActive: true };
+      this.staff.push(created);
+      return { json: created };
+    }
+    if (method === 'PUT' && (m = /^\/staff\/([\w-]+)$/.exec(path))) {
+      const id = m[1];
+      const existing = this.staff.find(s => s.id === id);
+      if (!existing) return { status: 404, json: { message: 'Staff member not found' } };
+      Object.assign(existing, req.body);
+      return { json: existing };
+    }
+    if (method === 'DELETE' && (m = /^\/staff\/([\w-]+)$/.exec(path))) {
+      const id = m[1];
+      const existing = this.staff.find(s => s.id === id);
+      if (!existing) return { status: 404, json: { message: 'Staff member not found' } };
+      existing.isActive = false;
+      return { json: existing };
+    }
+
+    if (method === 'GET' && path === '/reviews/pending') return { json: this.pendingReviews };
+    if (method === 'POST' && path === '/reviews') {
+      const body = req.body as { bookingId?: string; rating: number; comment: string };
+      return { json: { id: 'rev-new', rating: body.rating, comment: body.comment, status: 'PENDING', createdAt: new Date().toISOString() } };
+    }
+    if (method === 'PUT' && (m = /^\/reviews\/([\w-]+)\/(approve|reject)$/.exec(path))) {
+      const id = m[1];
+      this.pendingReviews = this.pendingReviews.filter(r => (r as { id: string }).id !== id);
+      return { json: { id, status: m[2] === 'approve' ? 'APPROVED' : 'REJECTED' } };
+    }
+
+    if (method === 'POST' && path === '/admin/redemptions/validate') {
+      const { code } = req.body as { code: string };
+      const voucherId = code.split('|')[0];
+      const voucher = this.vouchers.find(v => v.id === voucherId);
+      if (!voucher) return { status: 404, json: { message: 'Voucher not found' } };
+      if (voucher.status !== 'ACTIVE') return { status: 400, json: { message: 'Voucher has already been redeemed.' } };
+      voucher.status = 'REDEEMED';
+      return { json: voucher };
+    }
 
     if (method === 'GET' && path === '/admin/users') return { json: this.members };
     if (method === 'POST' && (m = /^\/admin\/points\/adjust\/([\w-]+)$/.exec(path))) {

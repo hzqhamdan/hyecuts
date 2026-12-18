@@ -55,6 +55,9 @@ public class BookingController {
         public String guestName;
         public String guestEmail;
         public String guestPhone;
+        public String staffName;
+        public String paymentIntentId;
+        public Boolean cancellationPolicyAccepted;
     }
 
     // User endpoint — also reachable by guests (see SecurityConfig: POST
@@ -96,13 +99,23 @@ public class BookingController {
         newBooking.setService(service);
         newBooking.setTotalPriceMyr(service.getPriceMyr());
         newBooking.setStatus(Booking.BookingStatus.PENDING);
+        if (!isBlank(request.staffName)) {
+            newBooking.setStaffName(request.staffName.trim());
+        }
+        if (!isBlank(request.paymentIntentId)) {
+            newBooking.setPaymentIntentId(request.paymentIntentId.trim());
+        }
+        if (Boolean.TRUE.equals(request.cancellationPolicyAccepted)) {
+            newBooking.setCancellationPolicyAccepted(true);
+        }
 
         if (isBlank(request.appointmentTime)) {
             return ResponseEntity.badRequest().body(MALFORMED_TIME);
         }
         try {
-            // Using Spring's default ISO-8601 parsing for LocalDateTime
-            newBooking.setAppointmentTime(java.time.LocalDateTime.parse(request.appointmentTime));
+            // Strip trailing Z/z consistently with rescheduleBooking so ISO-8601 local wall-clock parses cleanly.
+            String normalizedTime = request.appointmentTime.replace("Z", "").replace("z", "");
+            newBooking.setAppointmentTime(java.time.LocalDateTime.parse(normalizedTime));
             Booking saved = bookingService.createBooking(newBooking);
             return ResponseEntity.ok(saved);
         } catch (BookingRestrictedException e) {
@@ -163,6 +176,32 @@ public class BookingController {
             return ResponseEntity.badRequest().body(MALFORMED_DATE);
         }
         return ResponseEntity.ok(bookingService.getTakenTimes(localDate));
+    }
+
+    // Admin endpoint
+    @PutMapping("/{bookingId}/confirm")
+    public ResponseEntity<?> confirmBooking(@PathVariable UUID bookingId) {
+        try {
+            Booking confirmed = bookingService.confirmBooking(bookingId);
+            return ResponseEntity.ok(confirmed);
+        } catch (BookingRuleException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
+    }
+
+    public static class AdminNotesRequest {
+        public String notes;
+    }
+
+    // Admin endpoint
+    @PutMapping("/{bookingId}/notes")
+    public ResponseEntity<?> updateAdminNotes(@PathVariable UUID bookingId, @RequestBody AdminNotesRequest request) {
+        try {
+            Booking updated = bookingService.updateAdminNotes(bookingId, request == null ? null : request.notes);
+            return ResponseEntity.ok(updated);
+        } catch (BookingRuleException e) {
+            return ResponseEntity.badRequest().body(e.getMessage());
+        }
     }
 
     // Admin endpoint

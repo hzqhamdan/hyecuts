@@ -9,13 +9,16 @@ import com.hyecuts.loyalty.repository.UserRepository;
 import com.hyecuts.loyalty.repository.VoucherRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,26 +26,37 @@ import java.util.UUID;
 public class QuarterlyVoucherScheduler {
 
     private static final Logger log = LoggerFactory.getLogger(QuarterlyVoucherScheduler.class);
+    static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Kuala_Lumpur");
 
     private final UserRepository userRepository;
     private final RewardRepository rewardRepository;
     private final VoucherRepository voucherRepository;
+    private final Clock clock;
+
+    @Autowired
+    public QuarterlyVoucherScheduler(UserRepository userRepository,
+                                     RewardRepository rewardRepository,
+                                     VoucherRepository voucherRepository,
+                                     Clock clock) {
+        this.userRepository = userRepository;
+        this.rewardRepository = rewardRepository;
+        this.voucherRepository = voucherRepository;
+        this.clock = clock != null ? clock : Clock.systemUTC();
+    }
 
     public QuarterlyVoucherScheduler(UserRepository userRepository,
                                      RewardRepository rewardRepository,
                                      VoucherRepository voucherRepository) {
-        this.userRepository = userRepository;
-        this.rewardRepository = rewardRepository;
-        this.voucherRepository = voucherRepository;
+        this(userRepository, rewardRepository, voucherRepository, Clock.systemUTC());
     }
 
-    @Scheduled(cron = "0 0 6 1 JAN,APR,JUL,OCT *")
+    @Scheduled(cron = "0 0 6 1 JAN,APR,JUL,OCT *", zone = "Asia/Kuala_Lumpur")
     @Transactional
     public void issueQuarterlyVouchers() {
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(clock.withZone(BUSINESS_ZONE));
         String quarterKey = quarterKey(today);
 
-        Reward quarterlyReward = rewardRepository.findByTitle("Quarterly Complimentary Service")
+        Reward quarterlyReward = rewardRepository.findFirstByTitle("Quarterly Complimentary Service")
                 .orElse(null);
         if (quarterlyReward == null) {
             log.warn("Quarterly Complimentary Service reward not found — skipping issuance");
@@ -78,10 +92,10 @@ public class QuarterlyVoucherScheduler {
         }
     }
 
-    @Scheduled(cron = "0 0 7 * * *")
+    @Scheduled(cron = "0 0 7 * * *", zone = "Asia/Kuala_Lumpur")
     @Transactional
     public void expireStaleVouchers() {
-        int expired = voucherRepository.expireStaleVouchers(LocalDateTime.now());
+        int expired = voucherRepository.expireStaleVouchers(LocalDateTime.now(clock.withZone(BUSINESS_ZONE)));
 
         if (expired > 0) {
             log.info("Expired {} stale vouchers", expired);

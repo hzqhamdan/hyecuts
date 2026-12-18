@@ -35,7 +35,8 @@ public class ActivityLog {
     private LocalDateTime timestamp = LocalDateTime.now(); // renamed for repo consistency
 
     public enum TransactionType {
-        BOOKING, REWARD_REDEMPTION, REFERRAL, MISSION_COMPLETED, ADMIN_ADJUSTMENT, CANCELLATION_PENALTY
+        BOOKING, REWARD_REDEMPTION, REFERRAL, MISSION_COMPLETED, ADMIN_ADJUSTMENT, CANCELLATION_PENALTY,
+        BIRTHDAY_BONUS, REVIEW_BONUS
     }
 
     public ActivityLog() {}

@@ -36,6 +36,12 @@ public class BarberServiceController {
     }
 
     // Admin endpoint
+    @PutMapping("/{id}")
+    public ResponseEntity<BarberService> updateService(@PathVariable Long id, @RequestBody BarberService updates) {
+        return ResponseEntity.ok(barberServiceService.updateService(id, updates));
+    }
+
+    // Admin endpoint
     @PutMapping("/{id}/deactivate")
     public ResponseEntity<Void> deactivateService(@PathVariable Long id) {
         barberServiceService.deactivateService(id);

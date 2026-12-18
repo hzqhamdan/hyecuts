@@ -205,7 +205,8 @@ public class LoyaltyServiceTest {
     void overrideTier_shouldThrowForInvalidTier() {
         when(userRepository.findById(userId)).thenReturn(Optional.of(testUser));
 
-        assertThrows(RuntimeException.class, () -> loyaltyService.overrideTier(userId, "INVALID", null));
+        assertThrows(com.hyecuts.loyalty.exception.InvalidRequestException.class,
+                () -> loyaltyService.overrideTier(userId, "INVALID", null));
     }
 
     // =============== admin audit trail (ADM-002/ADM-003) ===============
@@ -408,18 +409,35 @@ public class LoyaltyServiceTest {
     }
 
     @Test
-    void addPoints_negativeAdjustmentShouldNotDemoteATier() {
+    void addPoints_negativeAdjustmentShouldNotDemoteATierOrDecrementLifetimePoints() {
+        // Per tier-system.md: lifetimePoints is NEVER decremented, negative
+        // adjustments receive no Insider+ bonus, and currentPoints floors at 0.
         testUser.setTier(Tier.ARTISAN);
         testUser.setLifetimePoints(350);
         testUser.setCurrentPoints(350);
         when(userRepository.findById(userId)).thenReturn(Optional.of(testUser));
-        when(globalSettingsService.getInsiderBonusPercent()).thenReturn(0);
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        User updated = loyaltyService.addPoints(userId, -1);
+        User updated = loyaltyService.addPoints(userId, -100);
 
-        assertEquals(349, updated.getLifetimePoints());
+        assertEquals(250, updated.getCurrentPoints());
+        assertEquals(350, updated.getLifetimePoints());
         assertEquals(Tier.ARTISAN, updated.getTier());
+    }
+
+    @Test
+    void addPoints_negativeAdjustmentFloorsCurrentPointsAtZero() {
+        testUser.setTier(Tier.INSIDER);
+        testUser.setLifetimePoints(120);
+        testUser.setCurrentPoints(20);
+        when(userRepository.findById(userId)).thenReturn(Optional.of(testUser));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        User updated = loyaltyService.addPoints(userId, -50);
+
+        assertEquals(0, updated.getCurrentPoints());
+        assertEquals(120, updated.getLifetimePoints());
+        assertEquals(Tier.INSIDER, updated.getTier());
     }
 
     @Test

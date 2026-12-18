@@ -13,10 +13,13 @@ import java.util.List;
 import java.util.UUID;
 
 public interface VoucherRepository extends JpaRepository<Voucher, String> {
+    @EntityGraph(attributePaths = {"user", "reward"})
     List<Voucher> findByUser_Id(UUID userId);
 
     @EntityGraph(attributePaths = {"user", "reward"})
     Page<Voucher> findAllByOrderByIssuedAtDesc(Pageable pageable);
+
+    long countByStatus(Voucher.VoucherStatus status);
 
     // SCH-005: a single bulk UPDATE instead of loading every voucher row
     // into memory to filter+resave. Returns rows updated.

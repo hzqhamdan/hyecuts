@@ -28,6 +28,9 @@ public class Reward {
     @Column(name = "stock_count")
     private Integer stockCount; // Nullable if unlimited supply
 
+    @Column(name = "system_only", nullable = false)
+    private Boolean systemOnly = false;
+
     public Reward() {}
 
     public UUID getId() { return id; }
@@ -44,4 +47,6 @@ public class Reward {
     public void setIsActive(Boolean isActive) { this.isActive = isActive; }
     public Integer getStockCount() { return stockCount; }
     public void setStockCount(Integer stockCount) { this.stockCount = stockCount; }
+    public Boolean getSystemOnly() { return systemOnly; }
+    public void setSystemOnly(Boolean systemOnly) { this.systemOnly = systemOnly; }
 }

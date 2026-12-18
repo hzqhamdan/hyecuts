@@ -1,48 +1,29 @@
-import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, X, Star, MessageSquare, ShieldCheck, User } from 'lucide-react';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-
-interface Review {
-  id: string;
-  user: {
-    fullName: string;
-    email: string;
-  };
-  rating: number;
-  comment: string;
-  timestamp: string;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
-}
+import { api } from '../../api/client';
+import { useAuth } from '../../context/AuthContext';
+import type { ReviewItem } from '../../types/loyalty';
+import { firstNonEmpty } from '../../utils/text';
 
 export function ReviewQueue() {
   const { t } = useTranslation();
-  
-  // Mock data for prototype
-  const [reviews, setReviews] = useState<Review[]>([
-    {
-      id: 'rev-1',
-      user: { fullName: 'Ahmad Daniel', email: 'ahmad@example.com' },
-      rating: 5,
-      comment: 'Best cut I ever had. Haiqal really knows what he is doing. The ambiance is top notch.',
-      timestamp: new Date().toISOString(),
-      status: 'PENDING'
-    },
-    {
-      id: 'rev-2',
-      user: { fullName: 'Sarah Tan', email: 'sarah@example.com' },
-      rating: 4,
-      comment: 'Great service, but had to wait 10 mins even with booking. Overall good experience.',
-      timestamp: new Date().toISOString(),
-      status: 'PENDING'
-    }
-  ]);
+  const { token } = useAuth();
+  const queryClient = useQueryClient();
 
-  // Approve and reject both only take the review off this prototype's list for now;
-  // a real app would send the decision to the API and award points.
-  const handleAction = (id: string) => {
-    setReviews(reviews.filter(r => r.id !== id));
-  };
+  const { data: reviews = [], isLoading } = useQuery<ReviewItem[]>({
+    queryKey: ['pending-reviews', token],
+    queryFn: () => api.get<ReviewItem[]>('/reviews/pending', { token: token ?? undefined }),
+  });
+
+  const moderateMutation = useMutation({
+    mutationFn: ({ id, decision }: { id: string; decision: 'approve' | 'reject' }) =>
+      api.put<ReviewItem>(`/reviews/${id}/${decision}`, { token: token ?? undefined }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['pending-reviews', token] });
+    },
+  });
 
   return (
     <div className="space-y-16">
@@ -53,8 +34,12 @@ export function ReviewQueue() {
 
       <div className="space-y-px bg-zinc-200 dark:bg-zinc-800 border border-hairline-strong">
         <AnimatePresence mode="popLayout">
-          {reviews.length === 0 ? (
-            <motion.div 
+          {isLoading ? (
+            <div className="p-20 bg-surface-card text-center text-ink-faint uppercase tracking-widest text-xs">
+              {t('lounge.retrieving_assets')}
+            </div>
+          ) : reviews.length === 0 ? (
+            <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }}
               className="p-20 bg-surface-card text-center text-ink-faint uppercase tracking-widest text-xs"
             >
@@ -77,7 +62,9 @@ export function ReviewQueue() {
                         <User size={24} />
                       </div>
                       <div>
-                        <h3 className="font-serif text-xl italic text-black dark:text-white">{review.user.fullName}</h3>
+                        <h3 className="font-serif text-xl italic text-black dark:text-white">
+                          {firstNonEmpty(review.user.fullName, review.user.email) ?? 'Member'}
+                        </h3>
                         <p className="text-[10px] text-ink-faint uppercase tracking-tight font-bold">{review.user.email}</p>
                       </div>
                     </div>
@@ -98,20 +85,22 @@ export function ReviewQueue() {
                   <div className="flex items-center gap-4 text-[10px] uppercase tracking-widest text-ink-faint font-bold">
                     <span className="flex items-center gap-2"><ShieldCheck size={12} className="text-gold" /> {t('atelier.reviews.pending_validation', { defaultValue: 'Pending Validation' })}</span>
                     <span>•</span>
-                    <span>{new Date(review.timestamp).toLocaleDateString()}</span>
+                    <span>{new Date(review.createdAt).toLocaleDateString()}</span>
                   </div>
                 </div>
 
                 <div className="flex md:flex-col justify-center gap-4">
-                  <button 
-                    onClick={() => { handleAction(review.id); }}
-                    className="w-full md:w-48 py-4 bg-black dark:bg-white text-white dark:text-black text-[10px] uppercase tracking-widest font-bold hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-all flex items-center justify-center gap-3"
+                  <button
+                    onClick={() => { moderateMutation.mutate({ id: review.id, decision: 'approve' }); }}
+                    disabled={moderateMutation.isPending}
+                    className="w-full md:w-48 py-4 bg-black dark:bg-white text-white dark:text-black text-[10px] uppercase tracking-widest font-bold hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-all flex items-center justify-center gap-3 disabled:opacity-50"
                   >
                     <Check size={14} /> {t('atelier.reviews.approve', { defaultValue: 'Approve (+25 pts)' })}
                   </button>
-                  <button 
-                    onClick={() => { handleAction(review.id); }}
-                    className="w-full md:w-48 py-4 border border-hairline-strong text-ink-faint text-[10px] uppercase tracking-widest font-bold hover:border-red-200 dark:hover:border-red-900 hover:text-danger transition-all flex items-center justify-center gap-3"
+                  <button
+                    onClick={() => { moderateMutation.mutate({ id: review.id, decision: 'reject' }); }}
+                    disabled={moderateMutation.isPending}
+                    className="w-full md:w-48 py-4 border border-hairline-strong text-ink-faint text-[10px] uppercase tracking-widest font-bold hover:border-red-200 dark:hover:border-red-900 hover:text-danger transition-all flex items-center justify-center gap-3 disabled:opacity-50"
                   >
                     <X size={14} /> {t('atelier.reviews.reject', { defaultValue: 'Reject' })}
                   </button>

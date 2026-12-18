@@ -1,40 +1,69 @@
 package com.hyecuts.loyalty.service;
 
+import com.hyecuts.loyalty.exception.InvalidRequestException;
+import com.hyecuts.loyalty.exception.ResourceNotFoundException;
+import com.hyecuts.loyalty.model.ActivityLog;
 import com.hyecuts.loyalty.model.Reward;
 import com.hyecuts.loyalty.model.Tier;
 import com.hyecuts.loyalty.model.User;
 import com.hyecuts.loyalty.model.Voucher;
+import com.hyecuts.loyalty.repository.ActivityLogRepository;
 import com.hyecuts.loyalty.repository.RewardRepository;
 import com.hyecuts.loyalty.repository.UserRepository;
 import com.hyecuts.loyalty.repository.VoucherRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
 public class BenefitsService {
 
+    static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Kuala_Lumpur");
+
     private final UserRepository userRepository;
     private final GlobalSettingsService globalSettingsService;
     private final VoucherRepository voucherRepository;
     private final RewardRepository rewardRepository;
+    private final ActivityLogRepository activityLogRepository;
+    private final Clock clock;
+
+    @Autowired
+    public BenefitsService(UserRepository userRepository,
+                           GlobalSettingsService globalSettingsService,
+                           VoucherRepository voucherRepository,
+                           RewardRepository rewardRepository,
+                           ActivityLogRepository activityLogRepository,
+                           Clock clock) {
+        this.userRepository = userRepository;
+        this.globalSettingsService = globalSettingsService;
+        this.voucherRepository = voucherRepository;
+        this.rewardRepository = rewardRepository;
+        this.activityLogRepository = activityLogRepository;
+        this.clock = clock != null ? clock : Clock.systemUTC();
+    }
 
     public BenefitsService(UserRepository userRepository,
                            GlobalSettingsService globalSettingsService,
                            VoucherRepository voucherRepository,
                            RewardRepository rewardRepository) {
-        this.userRepository = userRepository;
-        this.globalSettingsService = globalSettingsService;
-        this.voucherRepository = voucherRepository;
-        this.rewardRepository = rewardRepository;
+        this(userRepository, globalSettingsService, voucherRepository, rewardRepository, null, Clock.systemUTC());
+    }
+
+    private LocalDate todayKl() {
+        return LocalDate.now(clock.withZone(BUSINESS_ZONE));
     }
 
     public boolean canRedeemBeardTrim(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         if (user.getTier() != Tier.ARTISAN && user.getTier() != Tier.CONNOISSEUR
                 && user.getTier() != Tier.PATRON) {
@@ -46,26 +75,35 @@ public class BenefitsService {
         }
 
         LocalDate lastRedeemed = user.getLastBeardTrimRedeemed();
-        LocalDate now = LocalDate.now();
+        LocalDate now = todayKl();
         return lastRedeemed.getMonth() != now.getMonth() || lastRedeemed.getYear() != now.getYear();
     }
 
     @Transactional
     public void redeemBeardTrim(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         if (!canRedeemBeardTrim(userId)) {
-            throw new RuntimeException("Beard trim already redeemed this month");
+            throw new InvalidRequestException("Beard trim benefit is not available or already redeemed this month.");
         }
 
-        user.setLastBeardTrimRedeemed(LocalDate.now());
+        user.setLastBeardTrimRedeemed(todayKl());
         userRepository.save(user);
+
+        if (activityLogRepository != null) {
+            ActivityLog log = new ActivityLog();
+            log.setUser(user);
+            log.setActionType(ActivityLog.TransactionType.REWARD_REDEMPTION);
+            log.setPointsEarned(0);
+            log.setDescription("Claimed monthly complimentary beard trim benefit");
+            activityLogRepository.save(log);
+        }
     }
 
     public boolean canRedeemBirthdayBonus(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         if (user.getTier() != Tier.CONNOISSEUR && user.getTier() != Tier.PATRON) {
             return false;
@@ -75,12 +113,12 @@ public class BenefitsService {
             return false;
         }
 
-        int currentMonth = LocalDate.now().getMonthValue();
-        if (user.getBirthMonth() != currentMonth) {
+        LocalDate today = todayKl();
+        if (user.getBirthMonth() != today.getMonthValue()) {
             return false;
         }
 
-        if (user.getBirthdayBonusYear() != null && user.getBirthdayBonusYear() == LocalDate.now().getYear()) {
+        if (user.getBirthdayBonusYear() != null && user.getBirthdayBonusYear() == today.getYear()) {
             return false;
         }
 
@@ -90,16 +128,16 @@ public class BenefitsService {
     @Transactional
     public int awardBirthdayBonus(UUID userId) {
         if (!canRedeemBirthdayBonus(userId)) {
-            throw new RuntimeException("Birthday bonus not available");
+            throw new InvalidRequestException("Birthday bonus not available");
         }
 
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         int bonusPoints = globalSettingsService.getBirthdayBonusPoints();
         user.setCurrentPoints(user.getCurrentPoints() + bonusPoints);
         user.setLifetimePoints(user.getLifetimePoints() + bonusPoints);
-        user.setBirthdayBonusYear(LocalDate.now().getYear());
+        user.setBirthdayBonusYear(todayKl().getYear());
 
         // Promote-only, like LoyaltyService#addPointsToUser (LOY-014): this
         // used to assign the tier straight from lifetimePoints, which demoted
@@ -110,18 +148,28 @@ public class BenefitsService {
         }
 
         userRepository.save(user);
+
+        if (activityLogRepository != null) {
+            ActivityLog log = new ActivityLog();
+            log.setUser(user);
+            log.setActionType(ActivityLog.TransactionType.BIRTHDAY_BONUS);
+            log.setPointsEarned(bonusPoints);
+            log.setDescription("Birthday month bonus points");
+            activityLogRepository.save(log);
+        }
+
         return bonusPoints;
     }
 
     public boolean canRedeemQuarterlyService(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
         if (user.getTier() != Tier.PATRON) {
             return false;
         }
 
-        Reward quarterlyReward = rewardRepository.findByTitle("Quarterly Complimentary Service")
+        Reward quarterlyReward = rewardRepository.findFirstByTitle("Quarterly Complimentary Service")
                 .orElse(null);
         if (quarterlyReward == null) {
             return false;
@@ -137,5 +185,26 @@ public class BenefitsService {
 
     public boolean hasPriorityBooking(Tier tier) {
         return tier == Tier.CONNOISSEUR || tier == Tier.PATRON;
+    }
+
+    public Map<String, Object> getBenefitsSummary(UUID userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        Tier tier = user.getTier() != null ? user.getTier() : Tier.MEMBER;
+        int insiderBonusPercent = (tier == Tier.INSIDER || tier == Tier.ARTISAN
+                || tier == Tier.CONNOISSEUR || tier == Tier.PATRON)
+                ? globalSettingsService.getInsiderBonusPercent() : 0;
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("tier", tier.name());
+        summary.put("insiderBonusPercent", insiderBonusPercent);
+        summary.put("canRedeemBeardTrim", canRedeemBeardTrim(userId));
+        summary.put("lastBeardTrimRedeemed", user.getLastBeardTrimRedeemed());
+        summary.put("canRedeemBirthdayBonus", canRedeemBirthdayBonus(userId));
+        summary.put("birthdayBonusPoints", globalSettingsService.getBirthdayBonusPoints());
+        summary.put("birthMonth", user.getBirthMonth());
+        summary.put("canRedeemQuarterlyService", canRedeemQuarterlyService(userId));
+        summary.put("hasPriorityBooking", hasPriorityBooking(tier));
+        return summary;
     }
 }

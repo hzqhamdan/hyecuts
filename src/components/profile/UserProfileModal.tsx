@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, User, Scissors, ShieldAlert, Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../context/AuthContext';
-import { api } from '../../api/client';
+import { api, ApiError } from '../../api/client';
 import type { LoyaltyProfile } from '../../types/loyalty';
 import { firstNonEmpty } from '../../utils/text';
 import { formatMalaysianPhone } from '../../utils/phone';
@@ -77,8 +77,50 @@ export default function UserProfileModal({ isOpen, onClose, onExportData, onDele
 
   const [isSaved, setIsSaved] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [passwordStatus, setPasswordStatus] = useState<{ type: 'idle' | 'saving' | 'success' | 'error'; message?: string }>({ type: 'idle' });
+  const savedTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current !== null) {
+        window.clearTimeout(savedTimerRef.current);
+      }
+    };
+  }, []);
 
   if (!isOpen) return null;
+
+  const handlePasswordSubmit = async (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    setPasswordStatus({ type: 'saving' });
+    try {
+      await api.put('/auth/password', {
+        body: { currentPassword, newPassword },
+        token: token ?? undefined,
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      setPasswordStatus({
+        type: 'success',
+        message: t('profile_modal.security.password_updated', { defaultValue: 'Password updated successfully.' }),
+      });
+    } catch (err) {
+      let msg = 'Failed to update password.';
+      if (err instanceof ApiError) {
+        try {
+          const parsed = JSON.parse(err.message) as { message?: string; fieldErrors?: Record<string, string> } | null;
+          const firstField = parsed?.fieldErrors ? Object.values(parsed.fieldErrors)[0] : undefined;
+          msg = firstField ?? parsed?.message ?? err.message;
+        } catch {
+          msg = firstNonEmpty(err.message) ?? msg;
+        }
+      }
+      setPasswordStatus({ type: 'error', message: msg });
+    }
+  };
 
   const handleSave = async () => {
     // The modal only opens in the lounge, which requires a signed-in user; the guard
@@ -104,7 +146,8 @@ export default function UserProfileModal({ isOpen, onClose, onExportData, onDele
       });
       setIsSaved(true);
       onProfileUpdate?.();
-      setTimeout(() => { setIsSaved(false); }, 2000);
+      if (savedTimerRef.current !== null) window.clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = window.setTimeout(() => { setIsSaved(false); }, 2000);
     } catch (error: unknown) {
       console.error("Error updating profile", error);
       let msg = "Failed to update profile";
@@ -259,8 +302,9 @@ export default function UserProfileModal({ isOpen, onClose, onExportData, onDele
                         </div>
                       )}
                       <div className="flex flex-col gap-1.5 sm:gap-2">
-                        <label className="text-[10px] uppercase tracking-widest text-ink-muted font-bold">{t('profile_modal.general.name')}</label>
+                        <label htmlFor="profile-fullname" className="text-[10px] uppercase tracking-widest text-ink-muted font-bold">{t('profile_modal.general.name')}</label>
                         <input
+                          id="profile-fullname"
                           type="text"
                           value={formData.fullName}
                           onChange={(e) => { setFormData({ ...formData, fullName: e.target.value }); }}
@@ -268,8 +312,9 @@ export default function UserProfileModal({ isOpen, onClose, onExportData, onDele
                         />
                       </div>
                       <div className="flex flex-col gap-1.5 sm:gap-2">
-                        <label className="text-[10px] uppercase tracking-widest text-ink-muted font-bold">{t('profile_modal.general.dob')}</label>
+                        <label htmlFor="profile-dob" className="text-[10px] uppercase tracking-widest text-ink-muted font-bold">{t('profile_modal.general.dob')}</label>
                         <input
+                          id="profile-dob"
                           type="date"
                           value={formData.dob}
                           onChange={(e) => { setFormData({ ...formData, dob: e.target.value }); }}
@@ -277,8 +322,9 @@ export default function UserProfileModal({ isOpen, onClose, onExportData, onDele
                         />
                       </div>
                       <div className="flex flex-col gap-1.5 sm:gap-2">
-                        <label className="text-[10px] uppercase tracking-widest text-ink-muted font-bold">{t('profile_modal.general.email')}</label>
+                        <label htmlFor="profile-email" className="text-[10px] uppercase tracking-widest text-ink-muted font-bold">{t('profile_modal.general.email')}</label>
                         <input
+                          id="profile-email"
                           type="email"
                           value={formData.email}
                           onChange={(e) => { setFormData({ ...formData, email: e.target.value }); }}
@@ -286,10 +332,11 @@ export default function UserProfileModal({ isOpen, onClose, onExportData, onDele
                         />
                       </div>
                       <div className="flex flex-col gap-1.5 sm:gap-2">
-                        <label className="text-[10px] uppercase tracking-widest text-ink-muted font-bold">{t('profile_modal.general.phone')}</label>
+                        <label htmlFor="profile-phone" className="text-[10px] uppercase tracking-widest text-ink-muted font-bold">{t('profile_modal.general.phone')}</label>
                         <div className="flex items-center border-b border-black/20 dark:border-white/20">
                           <span className="text-sm text-ink-faint mr-2">+60</span>
                           <input
+                            id="profile-phone"
                             type="tel"
                             value={formData.phone.replace(/^\+60\s?/, '')}
                             onChange={(e) => {
@@ -385,9 +432,70 @@ export default function UserProfileModal({ isOpen, onClose, onExportData, onDele
                     <div className="space-y-6 sm:space-y-8">
                       <div>
                         <h4 className="text-[10px] uppercase tracking-[0.2em] font-bold mb-3 sm:mb-4">{t('profile_modal.security.change_password')}</h4>
-                        <button className="bg-transparent border border-black/20 dark:border-white/20 text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5 py-3 px-5 sm:px-6 text-[10px] uppercase tracking-widest transition-colors">
-                          {t('profile_modal.security.change_password')}
-                        </button>
+                        {!showPasswordForm ? (
+                          <button
+                            type="button"
+                            onClick={() => { setShowPasswordForm(true); setPasswordStatus({ type: 'idle' }); }}
+                            className="bg-transparent border border-black/20 dark:border-white/20 text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/5 py-3 px-5 sm:px-6 text-[10px] uppercase tracking-widest transition-colors"
+                          >
+                            {t('profile_modal.security.change_password')}
+                          </button>
+                        ) : (
+                          <form onSubmit={(e) => { void handlePasswordSubmit(e); }} className="space-y-4 max-w-md border border-hairline p-4">
+                            {passwordStatus.type === 'error' && (
+                              <div role="alert" className="text-xs text-danger font-bold">{passwordStatus.message}</div>
+                            )}
+                            {passwordStatus.type === 'success' && (
+                              <div className="text-xs text-success font-bold">{passwordStatus.message}</div>
+                            )}
+                            <div className="flex flex-col gap-1">
+                              <label htmlFor="profile-current-password" className="text-[10px] uppercase tracking-widest text-ink-muted font-bold">
+                                {t('profile_modal.security.current_password', { defaultValue: 'Current Password' })}
+                              </label>
+                              <input
+                                id="profile-current-password"
+                                type="password"
+                                value={currentPassword}
+                                onChange={(e) => { setCurrentPassword(e.target.value); }}
+                                required
+                                className="bg-transparent border-b border-black/20 dark:border-white/20 py-2 text-sm focus:outline-none focus:border-black dark:focus:border-white"
+                              />
+                            </div>
+                            <div className="flex flex-col gap-1">
+                              <label htmlFor="profile-new-password" className="text-[10px] uppercase tracking-widest text-ink-muted font-bold">
+                                {t('profile_modal.security.new_password', { defaultValue: 'New Password' })}
+                              </label>
+                              <input
+                                id="profile-new-password"
+                                type="password"
+                                minLength={8}
+                                maxLength={72}
+                                value={newPassword}
+                                onChange={(e) => { setNewPassword(e.target.value); }}
+                                required
+                                className="bg-transparent border-b border-black/20 dark:border-white/20 py-2 text-sm focus:outline-none focus:border-black dark:focus:border-white"
+                              />
+                            </div>
+                            <div className="flex gap-3 pt-2">
+                              <button
+                                type="submit"
+                                disabled={passwordStatus.type === 'saving'}
+                                className="bg-black dark:bg-white text-white dark:text-black py-2.5 px-5 text-[10px] uppercase tracking-widest font-bold disabled:opacity-50"
+                              >
+                                {passwordStatus.type === 'saving'
+                                  ? t('login.processing')
+                                  : t('profile_modal.security.update_password', { defaultValue: 'Update Password' })}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { setShowPasswordForm(false); setPasswordStatus({ type: 'idle' }); }}
+                                className="border border-hairline-strong py-2.5 px-4 text-[10px] uppercase tracking-widest text-ink-muted"
+                              >
+                                {t('atelier.loyalty.cancel')}
+                              </button>
+                            </div>
+                          </form>
+                        )}
                       </div>
 
                       <div className="pt-6 sm:pt-8 border-t border-black/5 dark:border-white/5">

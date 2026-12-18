@@ -28,7 +28,9 @@
       "staff_manager": "Roster Pasukan",
       "reviews": "Ulasan",
       "loyalty_config": "Konfigurasi Kesetiaan",
-      "analytics": "Analitik"
+      "analytics": "Analitik",
+      "validator": "Pengesah Baucar",
+      "history": "Log Pemenuhan"
     },
     "session_active": "Sesi Aktif",
     "owner_access": "Akses Pemilik",
@@ -85,7 +87,11 @@
       "total_fee": "Jumlah Yuran",
       "complete_award": "Selesai & Beri Mata",
       "completing": "Menyelesaikan...",
-      "completed_today": "Selesai Hari Ini"
+      "completed_today": "Selesai Hari Ini",
+      "confirm": "Sahkan",
+      "no_show": "Tidak Hadir",
+      "cancel": "Batal",
+      "staff": "Tukang Gunting"
     },
     "loyalty": {
       "loading": "Memuatkan konfigurasi...",
@@ -169,7 +175,18 @@
     "delete_confirm": "Adakah anda pasti mahu memadam akaun dan semua data berkaitan secara kekal? Tindakan ini tidak boleh dibatalkan.",
     "delete_submitted": "Permintaan pemadaman akaun telah dihantar. Pemadaman akan diselesaikan dalam tempoh 30 hari.",
     "delete_error": "Gagal memadam akaun anda. Sila cuba lagi atau hubungi sokongan.",
-    "close": "Tutup"
+    "close": "Tutup",
+    "benefits_title": "Keistimewaan Tahap",
+    "benefits_subtitle": "Kelebihan aktif yang dibuka oleh status anda",
+    "vouchers_title": "Baucar Aktif",
+    "vouchers_subtitle": "Tunjukkan kod atau QR anda di studio",
+    "no_vouchers": "Tiada baucar aktif lagi.",
+    "show_qr": "Tunjuk Kod & QR",
+    "hide_qr": "Sembunyi Kod",
+    "claim_benefit": "Tuntut Keistimewaan",
+    "claimed": "Dituntut",
+    "notifications_title": "Notifikasi",
+    "no_notifications": "Tiada notifikasi"
   },
   "booking": {
     "title": "Tempahan Atelier",
@@ -206,13 +223,31 @@
     "duration": "Tempoh",
     "securing": "Mengesahkan Tempahan...",
     "view_appointments": "Lihat Temu Janji Saya",
-    "closed_note": "Tutup pada hari Khamis. Pilih hari yang sesuai dengan jadual anda.",
+    "closed_note": "Buka setiap hari dari 12:00 TGH (Jumaat dari 2:30 PTG). Pilih hari yang sesuai dengan jadual anda.",
     "barber_note": "Haiqal dan Naim adalah ahli pasukan yang disenaraikan di nota studio.",
     "service_note": "Pilih daripada menu perkhidmatan Hyecuts.",
     "policy_note": "Sila sahkan butiran temu janji anda dan peringatan polisi studio.",
     "appointment_confirmed": "Temu janji anda telah disahkan.",
     "arrive_early": "Sila hadir awal dan bawa rujukan tempahan anda.",
-    "notes": "Nota Hyecuts"
+    "notes": "Nota Hyecuts",
+    "my_appointments": "Temu Janji Saya",
+    "loading_appointments": "Memuatkan Temu Janji...",
+    "no_appointments": "Tiada Temu Janji Lagi",
+    "no_appointments_desc": "Anda belum membuat sebarang tempahan.",
+    "book_appointment": "Tempah Temu Janji",
+    "reschedule_btn": "Jadual Semula",
+    "cancel_btn": "Batal",
+    "cancel_confirm_free": "Batalkan temu janji ini? Pembatalan melebihi 24 jam sebelum slot anda adalah percuma.",
+    "cancel_confirm_late": "Temu janji ini kurang daripada 24 jam. Pembatalan sekarang dikenakan penalti 10 mata. Teruskan?",
+    "leave_review": "Tulis Ulasan",
+    "review_submitted": "Ulasan Dihantar",
+    "booked_label": "Ditempah",
+    "mins": "minit",
+    "reschedule_title": "Jadual Semula Temu Janji",
+    "reschedule_select_date": "Pilih Tarikh Baharu",
+    "reschedule_select_time": "Pilih Masa Baharu",
+    "reschedule_confirm": "Sahkan Jadual Semula",
+    "reschedule_error": "Tidak dapat menjadual semula temu janji. Sila cuba slot lain."
   },
   "admin": {
     "atelier": "Atelier",
@@ -292,8 +327,10 @@
     },
     "status": {
       "PENDING": "Menunggu",
+      "CONFIRMED": "Disahkan",
       "COMPLETED": "Selesai",
       "CANCELLED": "Dibatalkan",
+      "NO_SHOW": "Tidak Hadir",
       "APPROVED": "Diluluskan",
       "REJECTED": "Ditolak"
     },
@@ -390,6 +427,10 @@
     },
     "security": {
       "change_password": "Tukar Kata Laluan",
+      "current_password": "Kata Laluan Semasa",
+      "new_password": "Kata Laluan Baharu",
+      "update_password": "Kemas Kini Kata Laluan",
+      "password_updated": "Kata laluan berjaya dikemas kini.",
       "pdpa_description": "Urus data peribadi anda di bawah Akta Perlindungan Data Peribadi (PDPA) 2010.",
       "export_data": "Eksport Data (JSON)",
       "export_data_desc": "Muat turun salinan data peribadi anda.",
@@ -410,7 +451,16 @@
     "login_cta": "Kembali ke Pengesahan",
     "processing": "Memproses...",
     "establish_profile": "Cipta Profil",
-    "join_network": "Sertai rangkaian untuk mengesan aset dan tempahan anda."
+    "join_network": "Sertai rangkaian untuk mengesan aset dan tempahan anda.",
+    "or": "atau",
+    "google_cta": "Log masuk dengan Google",
+    "invalid_credentials": "Kelayakan tidak sah",
+    "network_error": "Ralat rangkaian atau pelayan tidak dapat dihubungi"
+  },
+  "not_found": {
+    "title": "Halaman Tidak Dijumpai",
+    "subtitle": "Destinasi yang diminta tidak wujud di dalam The Studio.",
+    "return_home": "Kembali ke Utama"
   },
   "pwa": {
     "install_title": "Pasang Aplikasi The Studio",

@@ -25,7 +25,8 @@ public class Booking {
         "hibernateLazyInitializer", "handler",
         "avatar", "phone", "dob", "hairType", "hairLength", "hairScalp",
         "referralCode", "oauthProvider", "currentPoints", "lifetimePoints",
-        "tier", "role", "createdAt", "username",
+        "tier", "role", "createdAt", "username", "bookingRestrictedUntil",
+        "pdpaConsentAt", "streakWeeks", "lastCompletedBookingAt",
         "lastBeardTrimRedeemed", "birthMonth", "birthdayBonusYear", "lastQuarterlyVoucherQuarter"
     })
     private User user;
@@ -64,6 +65,18 @@ public class Booking {
     // reschedule churn on a single slot.
     @Column(name = "reschedule_count", nullable = false)
     private Integer rescheduleCount = 0;
+
+    @Column(name = "staff_name")
+    private String staffName;
+
+    @Column(name = "payment_intent_id")
+    private String paymentIntentId;
+
+    @Column(name = "admin_notes", columnDefinition = "TEXT")
+    private String adminNotes;
+
+    @Column(name = "cancellation_policy_accepted", nullable = false)
+    private Boolean cancellationPolicyAccepted = false;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -106,6 +119,14 @@ public class Booking {
     public void setPointsAwarded(Integer pointsAwarded) { this.pointsAwarded = pointsAwarded; }
     public Integer getRescheduleCount() { return rescheduleCount; }
     public void setRescheduleCount(Integer rescheduleCount) { this.rescheduleCount = rescheduleCount; }
+    public String getStaffName() { return staffName; }
+    public void setStaffName(String staffName) { this.staffName = staffName; }
+    public String getPaymentIntentId() { return paymentIntentId; }
+    public void setPaymentIntentId(String paymentIntentId) { this.paymentIntentId = paymentIntentId; }
+    public String getAdminNotes() { return adminNotes; }
+    public void setAdminNotes(String adminNotes) { this.adminNotes = adminNotes; }
+    public Boolean getCancellationPolicyAccepted() { return cancellationPolicyAccepted; }
+    public void setCancellationPolicyAccepted(Boolean cancellationPolicyAccepted) { this.cancellationPolicyAccepted = cancellationPolicyAccepted; }
     public LocalDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
     public Long getVersion() { return version; }
